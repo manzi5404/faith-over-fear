@@ -6,6 +6,8 @@ import productLogic from './product.js';
 import collectionsLogic from './collections.js';
 import { initHeroAnimation } from './animations.js';
 import { initIntro } from './intro.js';
+import { initMotion } from './reveals.js';
+import './promo.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || document.body?.dataset?.apiBaseUrl || (() => {
     const host = window.location.hostname;
@@ -29,20 +31,32 @@ Alpine.data("collectionsLogic", collectionsLogic);
 Alpine.start();
 
 document.addEventListener("DOMContentLoaded", () => {
+    if (!document.querySelector('.archive-contact__bottom a[href="/"], .archive-pdp-wordmark a[href="/"]')) {
+        const homeLink = document.createElement('a');
+        homeLink.className = 'archive-back-home';
+        homeLink.href = '/';
+        homeLink.textContent = 'BACK TO HOME';
+        homeLink.setAttribute('aria-label', 'Back to home');
+        document.body.appendChild(homeLink);
+    }
+
     initIntro();
     initHeroAnimation();
+    initMotion();
 
     const header = document.querySelector(".site-header");
     let lastScrollTop = 0;
-    window.addEventListener("scroll", () => {
-        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-        if (scrollTop > lastScrollTop && scrollTop > 100) {
-            header.classList.add("header-hidden");
-        } else {
-            header.classList.remove("header-hidden");
-        }
-        lastScrollTop = scrollTop <= 0 ? 0 : scrollTop;
-    }, { passive: true });
+    if (header) {
+        window.addEventListener("scroll", () => {
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            if (scrollTop > lastScrollTop && scrollTop > 100) {
+                header.classList.add("header-hidden");
+            } else {
+                header.classList.remove("header-hidden");
+            }
+            lastScrollTop = scrollTop <= 0 ? 0 : scrollTop;
+        }, { passive: true });
+    }
 
-    console.log("F>F Frontend Loaded");
+    console.log("Faith Over Fear frontend loaded");
 });

@@ -16,7 +16,7 @@ async function findByDropId(dropId) {
 async function findById(id) {
   const { data, error } = await supabase
     .from('products')
-    .select('*, product_variants(*), product_quality_prices(*)')
+    .select('*, product_variants(*)')
     .eq('id', id)
     .maybeSingle();
 
@@ -28,7 +28,7 @@ async function findById(id) {
 async function findBySlug(slug) {
   const { data, error } = await supabase
     .from('products')
-    .select('*, product_variants(*), product_quality_prices(*)')
+    .select('*, product_variants(*)')
     .eq('slug', slug)
     .maybeSingle();
 
@@ -86,7 +86,7 @@ async function softDelete(id) {
 async function findAll() {
   const { data, error } = await supabase
     .from('products')
-    .select('*, product_variants(*), product_quality_prices(*)')
+    .select('*, product_variants(*)')
     .order('created_at', { ascending: false });
 
   if (error) throw error;

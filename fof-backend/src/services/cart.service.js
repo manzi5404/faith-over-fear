@@ -20,8 +20,7 @@ async function getCart(userId, sessionId) {
     const v = item.product_variants;
     const p = v ? productMap[v.product_id] : null;
     if (!v || !p) return null;
-    const categoryPrice = p.price_categories ? parseFloat(p.price_categories.price) : null;
-    const unitPrice = v.price_override || categoryPrice || p.price;
+    const unitPrice = Number(p.price) || 0;
     return {
       cartItemId: item.id,
       variantId: v.id,

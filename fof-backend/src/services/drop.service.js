@@ -1,9 +1,6 @@
 const dropRepo = require('../repositories/drop.repository');
 const productRepo = require('../repositories/product.repository');
 const variantRepo = require('../repositories/variant.repository');
-const qualityPriceRepo = require('../repositories/quality-price.repository');
-const priceCategoryRepo = require('../repositories/price-category.repository');
-const priceCategoryService = require('./price-category.service');
 const { supabaseAdmin } = require('../config/supabaseAdmin');
 const { events } = require('../events');
 const { NotFoundError, ConflictError, ValidationError } = require('../utils/errors');
@@ -27,19 +24,9 @@ function normalizeStatus(status) {
 }
 
 async function resolveBasePrice(product) {
-  if (product.price && Number(product.price) > 0) {
-    return Number(product.price);
-  }
-  if (product.price_category_id) {
-    const category = await priceCategoryService.getPriceCategoryById(product.price_category_id);
-    return Number(category.price);
-  }
-  return 0;
-}
-
-async function createQualityPrices(productId, qualityPrices) {
-  if (!qualityPrices || typeof qualityPrices !== 'object') return;
-  await qualityPriceRepo.upsert(productId, qualityPrices);
+  const price = Number(product.price);
+  if (!Number.isFinite(price) || price <= 0) throw new ValidationError('A valid product price is required');
+  return price;
 }
 
 async function syncProductVariants(productId, colors, sizes, quantity = 10) {
@@ -82,8 +69,6 @@ async function getActiveDrop(includeProducts = false) {
     const drop = await dropRepo.findActive();
     if (!drop || !includeProducts) return drop;
     const products = await productRepo.findByDropId(drop.id);
-    await attachQualityPrices(products);
-    await attachPriceCategories(products);
     return { ...drop, products };
 }
 
@@ -95,72 +80,8 @@ async function getAllDrops(includeAll = false, includeProducts = false, type = n
         filtered.forEach((row, index) => {
             row.products = productsByDrop[index] || [];
         });
-        await attachQualityPrices(filtered.flatMap(d => d.products || []));
-        await attachPriceCategories(filtered.flatMap(d => d.products || []));
     }
     return filtered;
-}
-
-async function attachQualityPrices(products) {
-  if (!products || products.length === 0) return;
-  try {
-    const productIds = products.map(p => p.id).filter(Boolean);
-    if (productIds.length === 0) return;
-    const { data: prices, error } = await supabaseAdmin
-      .from('product_quality_prices')
-      .select('*')
-      .in('product_id', productIds);
-    if (error) return;
-
-    const qualityIds = [...new Set((prices || []).map(p => p.quality_level_id).filter(Boolean))];
-    const qualityMap = new Map();
-    if (qualityIds.length > 0) {
-      const { data: levels } = await supabaseAdmin
-        .from('quality_levels')
-        .select('id, name, description')
-        .in('id', qualityIds);
-      for (const level of levels || []) {
-        qualityMap.set(level.id, level);
-      }
-    }
-
-    const byProduct = new Map();
-    for (const row of prices || []) {
-      const quality = qualityMap.get(row.quality_level_id) || {};
-      const name = (quality.name || '').toLowerCase();
-      if (name === 'basic' || name === 'essential') continue;
-      if (!byProduct.has(row.product_id)) byProduct.set(row.product_id, []);
-      byProduct.get(row.product_id).push({
-        ...row,
-        quality_level_id: row.quality_level_id,
-        quality_name: quality.name || '',
-        quality_description: quality.description || '',
-        price: parseFloat(row.price) || 0
-      });
-    }
-    for (const product of products) {
-      product.product_quality_prices = byProduct.get(product.id) || [];
-    }
-  } catch (_) {
-    // table may not exist yet; fail silently
-  }
-}
-
-async function attachPriceCategories(products) {
-  if (!products || products.length === 0) return;
-  try {
-    const categoryIds = [...new Set(products.map(p => p.price_category_id).filter(Boolean))];
-    if (categoryIds.length === 0) return;
-    const categories = await priceCategoryRepo.findByProductIds(categoryIds);
-    const categoryMap = new Map(categories.map(c => [c.id, c]));
-    for (const product of products) {
-      if (product.price_category_id && categoryMap.has(product.price_category_id)) {
-        product.price_categories = categoryMap.get(product.price_category_id);
-      }
-    }
-  } catch (_) {
-    // table may not exist yet; fail silently
-  }
 }
 
 async function getDropBySlug(slug) {
@@ -210,10 +131,6 @@ async function createDrop(data) {
         isConflict = await productRepo.findBySlugConflict(slug);
       }
 
-      const qualityLevelName = (product.default_quality_level || 'premium').toLowerCase();
-      const qualityLevelMap = { premium: 1, luxe: 2 };
-      const defaultQualityLevelId = qualityLevelMap[qualityLevelName] || 1;
-
       const normalizedProduct = {
         ...product,
         drop_id: drop.id,
@@ -223,29 +140,25 @@ async function createDrop(data) {
         sizes: Array.isArray(product.sizes) ? product.sizes : [],
         colors: Array.isArray(product.colors) ? product.colors : [],
         image_urls: Array.isArray(product.image_urls) ? product.image_urls : (product.image_url ? [product.image_url] : []),
-        default_quality_level_id: defaultQualityLevelId,
-        price_category_id: product.price_category_id || null,
       };
 
-      let productPrice = parseFloat(product.price) || 0;
-      if (product.price_category_id && !productPrice) {
-        const category = await priceCategoryService.getPriceCategoryById(product.price_category_id);
-        productPrice = Number(category.price);
-      }
+      const productPrice = await resolveBasePrice(product);
 
       delete normalizedProduct.size;
       delete normalizedProduct.image_url;
       delete normalizedProduct.title;
       delete normalizedProduct.tempId;
       delete normalizedProduct.uploading;
-      delete normalizedProduct.quality_prices;
       delete normalizedProduct.colorsInput;
+      delete normalizedProduct.price_category_id;
+      delete normalizedProduct.default_quality_level_id;
+      delete normalizedProduct.quality_prices;
+      delete normalizedProduct.default_quality_level;
       const createdProduct = await productRepo.create({
         ...normalizedProduct,
         price: productPrice || normalizedProduct.price || 0,
       });
 
-      await createQualityPrices(createdProduct.id, product.quality_prices);
       await syncProductVariants(createdProduct.id, normalizedProduct.colors, normalizedProduct.sizes, product.quantity);
     }
   }
@@ -327,18 +240,17 @@ async function updateDrop(id, data) {
           colors: Array.isArray(product.colors) ? product.colors : [],
            image_urls: Array.isArray(product.image_urls) ? product.image_urls : (product.image_url ? [product.image_url] : []),
            quantity: parseInt(product.quantity) || 1,
-           default_quality_level_id: (() => { const ql = (product.default_quality_level || 'premium').toLowerCase(); const map = { premium: 1, luxe: 2 }; return map[ql] || 1; })(),
-           price_category_id: product.price_category_id || null,
          };
          const resolvedBasePrice = await resolveBasePrice(product);
          delete normalizedProduct.tempId;
         delete normalizedProduct.uploading;
-        delete normalizedProduct.quality_prices;
         delete normalizedProduct.colorsInput;
-        delete normalizedProduct.default_quality_level;
         delete normalizedProduct.is_active;
+        delete normalizedProduct.price_category_id;
+        delete normalizedProduct.default_quality_level_id;
+        delete normalizedProduct.quality_prices;
+        delete normalizedProduct.default_quality_level;
         await productRepo.update(product.id, { ...normalizedProduct, price: resolvedBasePrice });
-        await createQualityPrices(product.id, product.quality_prices);
         await syncProductVariants(product.id, normalizedProduct.colors, normalizedProduct.sizes, product.quantity);
       } else {
         const baseSlug = generateSlug(product.name || product.title || 'product');
@@ -361,8 +273,6 @@ async function updateDrop(id, data) {
           colors: Array.isArray(product.colors) ? product.colors : [],
            image_urls: Array.isArray(product.image_urls) ? product.image_urls : (product.image_url ? [product.image_url] : []),
            quantity: parseInt(product.quantity) || 1,
-           default_quality_level_id: (() => { const ql = (product.default_quality_level || 'premium').toLowerCase(); const map = { premium: 1, luxe: 2 }; return map[ql] || 1; })(),
-           price_category_id: product.price_category_id || null,
          };
          const resolvedBasePrice = await resolveBasePrice(product);
          delete normalizedProduct.size;
@@ -370,12 +280,13 @@ async function updateDrop(id, data) {
         delete normalizedProduct.title;
         delete normalizedProduct.tempId;
         delete normalizedProduct.uploading;
-        delete normalizedProduct.quality_prices;
         delete normalizedProduct.colorsInput;
-        delete normalizedProduct.default_quality_level;
         delete normalizedProduct.is_active;
+        delete normalizedProduct.price_category_id;
+        delete normalizedProduct.default_quality_level_id;
+        delete normalizedProduct.quality_prices;
+        delete normalizedProduct.default_quality_level;
         const newProduct = await productRepo.create({ ...normalizedProduct, price: resolvedBasePrice });
-        await createQualityPrices(newProduct.id, product.quality_prices);
         await syncProductVariants(newProduct.id, normalizedProduct.colors, normalizedProduct.sizes, product.quantity);
       }
     }
@@ -483,6 +394,4 @@ module.exports = {
   activateDrop,
   deleteDrop,
   validateDropWindow,
-  attachQualityPrices,
-  createQualityPrices,
 };

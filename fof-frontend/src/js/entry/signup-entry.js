@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs';
 import { authAPI } from '../auth.js';
+import '../promo.js';
 
 window.Alpine = Alpine;
 

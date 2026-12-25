@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="/src/css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         [x-cloak] { display: none !important; }
 
@@ -50,6 +50,10 @@
       x-init="init()"
       @scroll.window="scrolled = (window.pageYOffset > 50)"
       :class="{ 'scrolled': scrolled }">
+    <div class="grain"></div>
+
+    <div class="site-marquee"><div class="track">FAITH OVER FEAR &nbsp;·&nbsp; Faith Over Fear · New Arrivals · Archive · Our Story · Contact · Deliveries &amp; Returns · FAQ · Terms · Login · Cart &nbsp;·&nbsp; FAITH OVER FEAR &nbsp;·&nbsp; Faith Over Fear · New Arrivals · Archive · Our Story · Contact · Deliveries &amp; Returns · FAQ · Terms · Login · Cart</div></div>
+
 
     <!-- Header -->
     <header class="site-header" :class="{ 'scrolled': scrolled }" role="banner">
@@ -69,13 +73,13 @@
       })();
     </script>
       <div class="container">
-        <a href="/shop.html" class="logo" aria-label="Faith Over Fear home">F<span class="logo-accent">&gt;</span>F</a>
+        <a href="/" class="logo" aria-label="Faith Over Fear home">F<span class="logo-accent">&gt;</span>F</a>
         <input type="checkbox" id="menu-toggle" class="menu-toggle" style="display: none;">
         <label for="menu-toggle" class="hamburger" aria-hidden="true"><span></span></label>
         <nav id="primary-nav" class="primary-nav" role="navigation">
           <ul class="nav-list">
             <li><a href="/shop.html">New Arrivals</a></li>
-            <li><a href="/lookbook.html">Lookbook</a></li>
+            <li><a href="/archive.html">Archive</a></li>
             <li><a href="/about.html">About</a></li>
             <li><a href="/contact.html">Contact</a></li>
             <template x-if="!user">
@@ -98,199 +102,43 @@
       </div>
     </header>
 
-    <main class="pt-24 min-h-screen pb-20" x-data="productLogic()">
-        <div class="container mx-auto px-6 py-12" x-show="!loadingPDP" x-cloak>
-            <div class="text-sm text-gray-400 mb-12 uppercase tracking-[0.2em]">
-                <a href="/shop.html" class="hover:bg-fof-white transition-colors">Home</a> /
-                <a href="/shop.html" class="hover:bg-fof-white transition-colors">Shop</a> /
-                <span class="text-white" x-text="product.name"></span>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 xl:gap-24">
-                <div class="space-y-6" x-data="{ zooming: false, mouseX: 50, mouseY: 50 }">
-                    <div class="zoom-container aspect-[4/5] bg-fof-dark overflow-hidden"
-                              :class="{ 'zooming': zooming }"
-                              @mouseenter="zooming = true"
-                              @mouseleave="zooming = false; mouseX = 50; mouseY = 50"
-                              @mousemove="if(zooming) { const rect = $el.getBoundingClientRect(); mouseX = (($event.clientX - rect.left) / rect.width) * 100; mouseY = (($event.clientY - rect.top) / rect.height) * 100; }"
-                              @click="zooming = !zooming">
-                        <img :src="mainImage"
-                             :alt="product.name + ' - Faith Over Fear streetwear hoodie Rwanda'"
-                             class="w-full h-full object-cover transition-transform duration-300"
-                             :style="zooming ? `transform-origin: ${mouseX}% ${mouseY}%; transform: scale(1.5);` : ''">
-                    </div>
-                    <div class="grid grid-cols-4 gap-4">
-                        <template x-for="(img, index) in product.images" :key="index">
-                            <div class="aspect-[4/5] bg-fof-dark overflow-hidden cursor-pointer border-2 transition-all"
-                                      :class="currentImage === index ? 'border-fof-accent' : 'border-transparent hover:border-zinc-700'"
-                                      @click="currentImage = index; zooming = false;">
-                                <img :src="img" :alt="product.name + ' view ' + (index + 1) + ' - Faith Over Fear'" class="w-full h-full object-cover">
-                            </div>
-                        </template>
-                    </div>
-                </div>
-
-                <div class="flex flex-col">
-                    <div class="mb-8">
-                        <p class="text-[10px] uppercase font-bold tracking-[0.4em] text-fof-accent mb-2" x-text="product.category"></p>
-                        <h1 class="text-5xl md:text-6xl font-display font-bold uppercase tracking-tight mb-4" x-text="product.name"></h1>
-                        <div class="flex items-baseline space-x-4">
-                            <p class="text-3xl text-white font-mono" x-text="dynamicPrice.toLocaleString() + ' FRW'"></p>
-                            <template x-if="quantity > 1">
-                                <p class="text-sm text-gray-500 font-mono" x-text="'(' + unitPrice.toLocaleString() + ' / unit)'"></p>
-                            </template>
-                        </div>
-                    </div>
-
-                    <p class="text-gray-400 leading-relaxed mb-12 text-lg max-w-xl" x-text="product.description"></p>
-
-                    <div class="space-y-10 mb-12">
-                        <div x-show="product.colors && product.colors.length > 0">
-                            <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-gray-500 mb-4 block">Select Color</span>
-                            <div class="flex flex-wrap gap-3">
-                                <template x-for="color in product.colors">
-                                    <button class="w-10 h-10 rounded-full border-2 flex items-center justify-center text-[10px] font-bold uppercase tracking-wider transition-all"
-                                            :class="selectedColor === color ? 'border-fof-accent bg-fof-accent text-white shadow-lg shadow-fof-accent/30' : 'border-zinc-600 bg-zinc-800 text-white hover:border-white'"
-                                            @click="selectedColor = color"
-                                            x-text="color"></button>
-                                </template>
-                            </div>
-                        </div>
-
-                        <div x-show="product.sizes && product.sizes.length > 0">
-                            <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-gray-500 mb-4 block">Select Size</span>
-                            <div class="flex flex-wrap gap-3">
-                                <template x-for="size in product.sizes">
-                                    <button class="w-14 h-14 flex items-center justify-center border text-xs font-bold uppercase tracking-widest transition-all"
-                                            :class="selectedSize === size ? 'border-fof-white bg-fof-accent text-fof-black' : 'border-zinc-800 text-gray-400 hover:border-white'"
-                                            @click="selectedSize = size"
-                                            x-text="size"></button>
-                                </template>
-                            </div>
-                        </div>
-
-                        <div x-show="qualityLevels && qualityLevels.length > 0" class="pt-6">
-                            <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-gray-500 mb-4 block">Select Quality</span>
-                            <div class="flex flex-col gap-3">
-                                <template x-for="quality in qualityLevels" :key="quality.quality_level_id">
-                                    <button class="px-5 py-4 border text-left transition-all"
-                                            :class="selectedQuality && selectedQuality.quality_level_id === quality.quality_level_id ? 'border-fof-accent bg-fof-accent/10' : 'border-zinc-800 hover:border-zinc-600'"
-                                            @click="selectedQuality = quality">
-                                        <div class="flex items-center justify-between mb-1">
-                                            <span class="text-xs font-bold uppercase tracking-widest" x-text="quality.quality_name"></span>
-                                            <span class="text-sm font-mono font-bold" x-text="(parseFloat(quality.price) * quantity).toLocaleString() + ' FRW'"></span>
-                                        </div>
-                                        <span class="text-xs text-slate-400 leading-relaxed mt-1 block" x-text="quality.quality_description"></span>
-                                    </button>
-                                </template>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-col space-y-4" x-data="{ get shop() { return Alpine.$data(document.body); } }">
-                        <template x-if="shop.configLoading">
-                            <div class="space-y-4 animate-pulse">
-                                <div class="w-full bg-zinc-900 h-16 rounded-sm"></div>
-                                <div class="w-full bg-zinc-900 h-16 rounded-sm"></div>
-                            </div>
-                        </template>
-
-                        <template x-if="!shop.configLoading">
-                            <div class="flex flex-col space-y-4">
-                                <template x-if="shop.isClosedMode()">
-                                    <button class="w-full bg-black border border-zinc-800 text-zinc-500 font-bold uppercase tracking-[0.2em] text-xs py-6 cursor-not-allowed" disabled>Drop Unavailable</button>
-                                </template>
-
-                                <template x-if="shop.isReservationMode()">
-                                    <div class="space-y-6">
-                                        <div class="bg-zinc-900/50 border border-zinc-800 p-6 rounded-sm space-y-4">
-                                            <h4 class="text-[10px] uppercase font-bold tracking-[0.3em] text-fof-accent">How to Join the Waitlist</h4>
-                                            <ol class="space-y-3 text-[11px] uppercase tracking-widest text-gray-400 font-bold">
-                                                <li class="flex items-start">
-                                                    <span class="text-fof-accent mr-3">01.</span>
-                                                    <span>Secure your spot and we'll notify you when drops open.</span>
-                                                </li>
-                                                <li class="flex items-start">
-                                                    <span class="text-fof-accent mr-3">02.</span>
-                                                    <span>We'll email you the moment the next drop goes live.</span>
-                                                </li>
-                                            </ol>
-                                            <div class="pt-2">
-                                                <label class="flex items-center space-x-3 cursor-pointer group">
-                                                    <input type="checkbox" x-model="viewedInstructions" class="form-checkbox bg-black border-zinc-800 text-fof-accent focus:ring-0 focus:ring-offset-0 w-4 h-4 rounded-none transition-all">
-                                                    <span class="text-[10px] uppercase font-bold tracking-widest text-zinc-500 group-hover:bg-fof-white transition-colors">I understand the waitlist process</span>
-                                                </label>
-                                            </div>
-                                        </div>
-
-                                                 <button class="w-full btn-primary py-5 disabled:opacity-30 disabled:cursor-not-allowed"
-                                                 :disabled="!viewedInstructions"
-                                                  @click="reserve()">Join Waitlist</button>
-                                    </div>
-                                </template>
-
-                                <template x-if="shop.isLiveMode()">
-                                    <div class="flex flex-col space-y-4">
-                                        <div class="flex items-center space-x-4 h-16">
-                                            <div class="flex items-center border border-zinc-800 h-full">
-                                                <button class="px-6 h-full hover:bg-zinc-800 transition-colors text-xl" @click="quantity > 1 ? quantity-- : null">-</button>
-                                                <span class="px-4 font-mono font-bold text-lg min-w-[3rem] text-center" x-text="quantity"></span>
-                                                <button class="px-6 h-full hover:bg-zinc-800 transition-colors text-xl" @click="quantity++">+</button>
-                                            </div>
-                                                 <button class="flex-1 btn-primary h-full"
-                                                         @click="addToCart()">Add To Cart</button>
-                                        </div>
-                                                 <button class="w-full btn-primary py-5"
-                                                 @click="payWithMoMo()">Pay with MoMo</button>
-                                    </div>
-                                </template>
-                            </div>
-                        </template>
-                    </div>
-
-                    <div class="mt-16 pt-8 border-t border-zinc-900">
-                        <div x-data="{ expanded: true }">
-                            <button @click="expanded = !expanded" class="w-full flex justify-between items-center mb-6">
-                                <span class="text-[10px] uppercase font-bold tracking-[0.4em]">Product Specifications</span>
-                                <svg class="w-4 h-4 transition-transform" :class="expanded ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </button>
-                            <div x-show="expanded" x-collapse>
-                                <ul class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-500 uppercase tracking-widest">
-                                    <li>Premium Heavyweight Fabric</li>
-                                    <li>Tailored Street Fit</li>
-                                    <li>Signature F>F Branding</li>
-                                    <li>Designed & Hand-Finished</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="mt-32 pt-16 border-t border-zinc-900" x-show="relatedItems.length > 0">
-                <div class="flex justify-between items-end mb-12">
-                    <h2 class="text-3xl font-display font-bold uppercase tracking-tight">Complete <span class="text-fof-accent">The Drop</span></h2>
-                    <a href="/shop.html" class="text-[10px] font-bold uppercase tracking-widest text-gray-500 hover:bg-fof-white transition-colors">View All</a>
-                </div>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-                    <template x-for="item in relatedItems" :key="item.id">
-                        <a :href="'/product.html?id=' + item.id" class="group block">
-                            <div class="aspect-[4/5] bg-fof-dark overflow-hidden mb-4">
-                                <img :src="item.images[0]" :alt="item.name + ' - Faith Over Fear related product'" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
-                            </div>
-                            <h3 class="text-sm font-bold uppercase tracking-wider mb-1 group-hover:text-fof-accent transition-colors" x-text="item.name"></h3>
-                            <p class="text-xs text-gray-500 font-mono" x-text="item.price.toLocaleString() + ' FRW'"></p>
-                        </a>
-                    </template>
-                </div>
-            </div>
+    <section class="archive-pdp" x-data="productLogic()" x-init="init()" x-show="!loadingPDP && product && product.id" x-cloak>
+        <div class="archive-pdp-top">
+          <div class="archive-pdp-actions"><button @click="buyNow()">BUY NOW</button><a href="/cart.html">CART <span x-text="String(shop.cartItems.reduce((total, item) => total + Number(item.quantity || 0), 0)).padStart(2, '0')">00</span></a></div>
+          <div class="archive-pdp-wordmark"><a href="/">FAITH OVER FEAR</a><span>23/12/2026 · KIGALI</span></div>
         </div>
-
-        <div class="container mx-auto px-6 py-32 flex flex-col items-center justify-center text-center" x-show="loadingPDP">
-            <div class="w-12 h-12 border-4 border-fof-accent border-t-transparent rounded-full animate-spin mb-8"></div>
-            <p class="text-[10px] font-bold uppercase tracking-[0.4em] text-gray-500">Loading Product Details</p>
+        <div class="archive-pdp-stage">
+          <img :src="mainImage" :alt="product.name" class="archive-pdp-image">
+          <div class="archive-pdp-image-count" x-show="product.images.length > 1"><template x-for="(image, index) in product.images" :key="index"><button @click="currentImage = index" :class="{ 'is-current': currentImage === index }" :aria-label="'View image ' + (index + 1)"></button></template></div>
         </div>
-    </main>
+        <div class="archive-pdp-bottom">
+          <div class="archive-pdp-info"><button @click="infoOpen = !infoOpen">INFO <span x-text="infoOpen ? '?' : '+'">+</span></button><p x-show="infoOpen" x-transition x-text="product.description"></p>
+            <div class="archive-pdp-specs" x-show="infoOpen" x-transition><span>PRODUCT SPECIFICATIONS</span><ul><li>Premium heavyweight fabric</li><li>Tailored street fit</li><li>Signature Faith Over Fear branding</li><li>Designed and hand-finished</li></ul></div>
+          </div>
+          <div class="archive-pdp-options">
+            <div class="archive-pdp-colors" x-show="product.colors && product.colors.length">
+              <template x-for="color in product.colors" :key="color"><button @click="selectedColor = color" :class="{ 'is-selected': selectedColor === color }" x-text="color"></button></template>
+            </div>
+            <div class="archive-pdp-sizes"><template x-for="size in product.sizes" :key="size"><button @click="selectedSize = size" :class="{ 'is-selected': selectedSize === size }" x-text="size"></button></template></div>
+            <span class="archive-pdp-select-label">SELECT SIZE</span>
+          </div>
+          <div class="archive-pdp-name"><h1 x-text="product.name"></h1><strong x-text="dynamicPrice.toLocaleString() + ' FRW'"></strong></div></div>
+        <div class="archive-pdp-buybar" x-data="{ shop: Alpine.$data(document.body) }">
+          <template x-if="shop.isLiveMode()">
+            <div class="archive-pdp-live-actions">
+              <div class="archive-pdp-quantity"><button @click="quantity = Math.max(1, quantity - 1)" aria-label="Decrease quantity">−</button><span x-text="String(quantity).padStart(2, '0')">01</span><button @click="quantity += 1" aria-label="Increase quantity">+</button></div>
+              <button class="archive-pdp-add" @click="addToCart()">ADD TO CART <span x-text="dynamicPrice.toLocaleString() + ' FRW'"></span></button>
+              <button class="archive-pdp-secondary" @click="payWithMoMo()">PAY WITH MOMO ↗</button>
+            </div>
+          </template>
+          <template x-if="shop.isReservationMode()"><button class="archive-pdp-add archive-pdp-reserve" @click="reserve()">JOIN WAITLIST <span>↗</span></button></template>
+          <template x-if="shop.isClosedMode()"><button class="archive-pdp-add archive-pdp-reserve" disabled>DROP UNAVAILABLE</button></template>
+        </div>
+      </section>
+      <section class="archive-related" x-data="{ get relatedItems() { return Alpine.$data(document.querySelector('.archive-pdp'))?.relatedItems || [] } }" x-show="relatedItems.length > 0" x-cloak>
+        <header><span>COMPLETE THE DROP</span><a href="/shop.html">NEW ARRIVALS ↗</a></header>
+        <div class="archive-product-grid"><template x-for="item in relatedItems" :key="item.id"><a class="archive-related-card" :href="'/product.html?id=' + item.id"><img :src="item.images?.[0] || '/placeholder.jpg'" :alt="item.name"><strong x-text="item.name"></strong><span x-text="Number(item.price || 0).toLocaleString() + ' FRW'"></span></a></template></div>
+      </section>
 
     <!-- Reservation Modal -->
     <div x-show="reservationModalOpen"
@@ -318,12 +166,6 @@
                             <p class="text-[10px] uppercase font-bold tracking-widest text-fof-accent" x-text="selectedProduct.category"></p>
                             <h4 class="text-sm font-bold uppercase" x-text="selectedProduct.name"></h4>
                             <p class="text-xs text-gray-400" x-text="'Size: ' + reservationData.size + (reservationData.color ? ' / ' + reservationData.color : '') + ' | Qty: ' + reservationData.quantity"></p>
-                            <template x-if="selectedQuality">
-                                <div class="mt-2">
-                                    <p class="text-[10px] uppercase tracking-widest text-fof-accent font-bold" x-text="selectedQuality.quality_name"></p>
-                                    <p class="text-[10px] text-gray-500 leading-relaxed mt-1" x-text="selectedQuality.quality_description"></p>
-                                </div>
-                            </template>
                         </div>
                     </div>
                 </template>
@@ -425,12 +267,6 @@
                                         <span class="max-w-[70%] text-zinc-300" x-text="activeProduct.name + ' (' + modalSize + (modalColor ? ' / ' + modalColor : '') + ') x' + modalQuantity"></span>
                                         <span class="font-mono font-bold text-fof-white" x-text="momoQuickPayAmount + ' FRW'"></span>
                                     </div>
-                                    <template x-if="modalQuality">
-                                        <div class="rounded-sm border border-zinc-800 bg-zinc-900/60 p-3">
-                                            <p class="text-[10px] font-bold uppercase tracking-widest text-fof-accent" x-text="modalQuality.quality_name"></p>
-                                            <p class="mt-1 text-[10px] leading-relaxed text-zinc-400" x-text="modalQuality.quality_description"></p>
-                                        </div>
-                                    </template>
                                 </div>
                             </template>
                             <template x-if="!activeProduct">
@@ -471,7 +307,7 @@
                     <h3 class="text-white font-bold mb-4">Navigate</h3>
                     <ul class="space-y-2 text-sm text-gray-400">
                         <li><a href="/shop.html" class="hover:text-fof-accent transition-colors">New Arrivals</a></li>
-                        <li><a href="/lookbook.html" class="hover:text-fof-accent transition-colors">Lookbook</a></li>
+                        <li><a href="/archive.html" class="hover:text-fof-accent transition-colors">Archive</a></li>
                         <li><a href="/about.html" class="hover:text-fof-accent transition-colors">Our Story</a></li>
                         <li><a href="/contact.html" class="hover:text-fof-accent transition-colors">Contact Us</a></li>
                     </ul>

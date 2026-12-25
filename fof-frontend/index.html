@@ -1,30 +1,70 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <script>
-      (function () {
-        try {
-          var played = sessionStorage.getItem('fof_intro_played') === '1';
-          var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          if (played || reduced) document.documentElement.classList.add('fof-intro-skip');
-        } catch (e) {}
-        setTimeout(function () {
-          var el = document.getElementById('fof-intro');
-          if (el) el.remove();
-        }, 9000);
-        var apiBase = document.body && document.body.dataset && document.body.dataset.apiBaseUrl;
-        if (apiBase) window.API_BASE_URL = apiBase;
-      })();
-    </script>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Faith Over Fear</title>
-    <script>
-      window.location.replace('/shop.html');
-    </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8f5df">
+  <meta name="description" content="Faith Over Fear — independent streetwear from Kigali, Rwanda.">
+  <title>Faith Over Fear — Kigali</title>
+  <link rel="stylesheet" href="/src/css/style.css">
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: #f8f5df; }
+    body.archive-home { min-height: 100vh; margin: 0; background: #f8f5df !important; color: #171714 !important; font-family: Inter, Arial, sans-serif; }
+    .archive-home__page { width: min(100%, 760px); min-height: calc(100svh - 38px); margin: 0 auto; padding: 44px 24px 25px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .archive-home__masthead { display: flex; flex-direction: column; align-items: center; margin: 0 0 29px; }
+    .archive-home__brand { color: #171714; text-decoration: none; font: 400 clamp(39px, 8vw, 74px)/.88 'Anton','Oswald',Impact,sans-serif; letter-spacing: -.035em; }
+    .archive-home__location { margin-top: 12px; color: #77756c; font: 500 10px/1.4 'Oswald',Arial,sans-serif; letter-spacing: .19em; }
+    .archive-home__location i { padding: 0 8px; color: #bf3c32; font-style: normal; }
+    .archive-home__nav { width: min(100%, 520px); flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: clamp(10px, 1.8vh, 20px); margin: 0 auto; padding: 10px 0; }
+    .archive-home__nav a { position: relative; color: #272722; text-decoration: none; font: 400 clamp(14px, 2vw, 19px)/1.45 Inter,Arial,sans-serif; letter-spacing: .19em; text-transform: uppercase; transition: color .2s ease; }
+    .archive-home__nav a::after { position: absolute; right: 50%; bottom: -3px; left: 50%; height: 1px; background: #bf3c32; content: ''; transition: left .2s ease,right .2s ease; }
+    .archive-home__nav a:hover { color: #bf3c32; }
+    .archive-home__nav a:hover::after { right: 0; left: 0; }
+    .archive-home__footer { width: min(100%, 430px); display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 29px; margin-top: auto; padding-top: 34px; }
+    .archive-home__footer a { color: #77756c; text-decoration: none; font: 500 11px/1.5 'Oswald',Arial,sans-serif; letter-spacing: .16em; transition: color .2s ease; }
+    .archive-home__footer a:hover { color: #171714; }
+    .archive-home__signature { margin-top: 18px; color: #a09d90; font: 500 9px/1.5 'Oswald',Arial,sans-serif; letter-spacing: .16em; }
+    @media (min-height: 780px) { .archive-home__page { padding-top: 8vh; padding-bottom: 3vh; }.archive-home__masthead { margin-bottom: 39px; }.archive-home__nav { gap: 15px; } }
+    @media (max-width: 480px) { .archive-home__page { padding: 34px 20px 20px; }.archive-home__brand { font-size: 43px; }.archive-home__nav { gap: clamp(12px, 2.1vh, 18px); }.archive-home__nav a { font-size: 14px; letter-spacing: .16em; }.archive-home__footer { gap: 9px 20px; } }
+  </style>
 </head>
-<body data-api-base-url="https://faith-over-fear-mqgz.onrender.com" style="background:#000;margin:0;">
+<body class="archive-home">
+  <main class="archive-home__page">
+    <header class="archive-home__masthead">
+      <a class="archive-home__brand" href="/" aria-label="Faith Over Fear home">FAITH OVER FEAR</a>
+      <div class="archive-home__location"><span id="archive-clock">KIGALI, RWANDA</span><i>·</i> INDEPENDENT STREETWEAR</div>
+    </header>
+    <nav class="archive-home__nav" aria-label="Main navigation">
+      <a href="/shop.html">New Arrivals</a>
+      <a href="/archive.html">Archive</a>
+      <a href="/about.html">Our Story</a>
+      <a href="/contact.html">Contact</a>
+      <a href="/faq.html">FAQ</a>
+      <a href="/shipping.html">Shipping &amp; Returns</a>
+    </nav>
+    <footer class="archive-home__footer" aria-label="More links">
+      <a href="/terms.html">Terms</a>
+      <a href="/login.html">Login</a>
+      <a href="/signup.html">Create Account</a>
+      <a href="/cart.html">Cart</a>
+    </footer>
+    <div class="archive-home__signature">FAITH OVER FEAR® · KIGALI, RWANDA</div>
+  </main>
+  <script>
+    const clock = document.getElementById('archive-clock');
+    const updateClock = () => {
+      const now = new Date();
+      const value = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Kigali', day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true
+      }).format(now).toUpperCase();
+      clock.textContent = `${value} KGL`;
+    };
+    updateClock();
+    setInterval(updateClock, 60000);
+  </script>
+  <script type="module" src="/src/js/promo.js"></script>
 </body>
 </html>
-
-

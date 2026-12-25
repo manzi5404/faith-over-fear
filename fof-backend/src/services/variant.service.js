@@ -27,15 +27,12 @@ async function createVariants(productId, variants) {
     }
 
     const stock = v.stock !== undefined ? Math.max(0, Number(v.stock)) : 0;
-    const priceOverride = v.price_override ? Number(v.price_override) : null;
-
     processed.push({
       product_id: productId,
       color: v.color.trim(),
       size: v.size.trim(),
       sku,
       stock,
-      price_override: priceOverride,
     });
   }
 

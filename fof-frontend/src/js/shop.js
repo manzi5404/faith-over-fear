@@ -21,7 +21,6 @@ const shopLogic = () => ({
     modalQuantity: 1,
     modalSize: "M",
     modalColor: null,
-    modalQuality: null,
     reservationModalOpen: false,
     reservationData: {
         fullName: '',
@@ -43,6 +42,7 @@ const shopLogic = () => ({
         reservation_enabled: false
     },
     cartItems: [],
+    productFetches: {},
 
     contactName: '',
     contactEmail: '',
@@ -103,29 +103,6 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
         return this.selectedDrop.products || [];
     },
 
-    clearSelection() {
-        this.selectedDrop = null;
-    },
-
-    applyQualityDescriptions(levels) {
-        if (!Array.isArray(levels)) return levels;
-        const fallbacks = {
-            'premium': 'Upgraded heavyweight fabric. Softer feel, reinforced seams, and a structured collar. Built to last longer.',
-            'luxe': 'Premium combed cotton, ultra-soft handfeel, and precision tailoring. The highest quality construction for a premium look and feel.',
-        };
-        return levels
-            .filter(level => {
-                const name = (level.quality_name || level.quality_level?.name || '').toLowerCase();
-                return name !== 'basic' && name !== 'essential';
-            })
-            .map(level => {
-                if (!level || level.quality_description) return level;
-                const name = (level.quality_name || level.quality_level?.name || '').toLowerCase();
-                const desc = fallbacks[name] || fallbacks['premium'];
-                return { ...level, quality_description: desc };
-            });
-    },
-
     animateProductReveal() {
         const g = window.gsap;
         if (!g) return;
@@ -156,11 +133,6 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
                 }
             });
         });
-    },
-
-    get selectedDropProducts() {
-        if (!this.selectedDrop) return [];
-        return this.selectedDrop.products || [];
     },
 
     ensureLoggedIn() {
@@ -338,9 +310,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
         this.selectedSize = product.sizes && product.sizes.length > 0 ? product.sizes[0] : "M";
         const variants = product.product_variants || product.variants || [];
         this.selectedColor = product.colors && product.colors.length > 0 ? product.colors[0] : (variants.length > 0 ? variants[0].color : "");
-        this.qualityLevels = this.applyQualityDescriptions(product.product_quality_prices || product.quality_prices || []);
-        const defaultQlId = product.default_quality_level_id;
-        this.selectedQuality = this.qualityLevels.find(q => q.quality_level_id === defaultQlId) || (this.qualityLevels.find(q => q.quality_level_id === 2) || this.qualityLevels[0] || null);
+
     },
 
     preloadProduct(productId) {
@@ -363,9 +333,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
                         uiQuantity: 1,
                         uiSize: p.sizes && p.sizes.length > 0 ? p.sizes[0] : "M",
                         images: p.images || p.image_urls || [],
-                        quality_prices: p.product_quality_prices || p.quality_prices || [],
                         status: p.status || "live",
-                        default_quality_level_id: p.default_quality_level_id,
                         colors: variantColors.length > 0 ? variantColors : (Array.isArray(p.colors) ? p.colors : []),
                         sizes: variantSizes.length > 0 ? variantSizes : (Array.isArray(p.sizes) ? p.sizes : [])
                     };
@@ -396,9 +364,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
                             uiQuantity: 1,
                             uiSize: p.sizes && p.sizes.length > 0 ? p.sizes[0] : "M",
                             images: p.images || p.image_urls || [],
-                            quality_prices: p.product_quality_prices || p.quality_prices || [],
                             status: drop.status || "live",
-                            default_quality_level_id: p.default_quality_level_id,
                             colors: variantColors.length > 0 ? variantColors : (Array.isArray(p.colors) ? p.colors : []),
                             sizes: variantSizes.length > 0 ? variantSizes : (Array.isArray(p.sizes) ? p.sizes : [])
                         };
@@ -423,6 +389,11 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
                 });
                 this.products = allProducts;
                 this.cacheProducts(allProducts);
+                if (document.body && document.body.dataset.page === 'lookbook' && window.location.hash) {
+                    const requestedSlug = decodeURIComponent(window.location.hash.slice(1));
+                    const requestedDrop = this.drops.find(drop => String(drop.slug || '') === requestedSlug);
+                    if (requestedDrop) this.selectDrop(requestedDrop);
+                }
             }
         } catch (err) {
             console.error("Failed to fetch drops and products:", err);
@@ -433,35 +404,43 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
     },
 
     async fetchProductById(productId) {
-        try {
-            const res = await fetch(`${API_BASE_URL}/api/products/id/${productId}`);
-            const data = await res.json();
-            if (data.success && data.product) {
-                const p = data.product;
-                const variants = p.product_variants || [];
-                const variantColors = [...new Set(variants.map(v => v.color).filter(Boolean))];
-                const variantSizes = [...new Set(variants.map(v => v.size).filter(Boolean))];
-                const product = {
-                    ...p,
-                    dropName: p.dropName || p.drop?.title || '',
-                    dropType: p.dropType || p.drop?.type || 'new-drop',
-                    showDetails: false,
-                    uiQuantity: 1,
-                    uiSize: p.sizes && p.sizes.length > 0 ? p.sizes[0] : "M",
-                    images: p.images || p.image_urls || [],
-                    quality_prices: p.product_quality_prices || p.quality_prices || [],
-                    status: p.status || "live",
-                    colors: variantColors.length > 0 ? variantColors : (Array.isArray(p.colors) ? p.colors : []),
-                    sizes: variantSizes.length > 0 ? variantSizes : (Array.isArray(p.sizes) ? p.sizes : [])
-                };
-                this.products = [product];
-                this.cacheProducts([product]);
-                return product;
+        if (this.productFetches[productId]) return this.productFetches[productId];
+        const request = (async () => {
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/products/id/${productId}`);
+                const data = await res.json();
+                if (data.success && data.product) {
+                    const p = data.product;
+                    const variants = p.product_variants || [];
+                    const variantColors = [...new Set(variants.map(v => v.color).filter(Boolean))];
+                    const variantSizes = [...new Set(variants.map(v => v.size).filter(Boolean))];
+                    const product = {
+                        ...p,
+                        dropName: p.dropName || p.drop?.title || '',
+                        dropType: p.dropType || p.drop?.type || 'new-drop',
+                        showDetails: false,
+                        uiQuantity: 1,
+                        uiSize: p.sizes && p.sizes.length > 0 ? p.sizes[0] : 'M',
+                        images: p.images || p.image_urls || [],
+                        status: p.status || 'live',
+                        colors: variantColors.length > 0 ? variantColors : (Array.isArray(p.colors) ? p.colors : []),
+                        sizes: variantSizes.length > 0 ? variantSizes : (Array.isArray(p.sizes) ? p.sizes : [])
+                    };
+                    this.products = [product];
+                    this.cacheProducts([product]);
+                    return product;
+                }
+            } catch (err) {
+                console.error('Failed to fetch product:', err);
             }
-        } catch (err) {
-            console.error("Failed to fetch product:", err);
+            return null;
+        })();
+        this.productFetches[productId] = request;
+        try {
+            return await request;
+        } finally {
+            delete this.productFetches[productId];
         }
-        return null;
     },
 
     resolveDropImage(drop) {
@@ -502,35 +481,18 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
     get filteredProducts() {
         return this.products.filter(r => {
             const t = this.filters.category.length === 0 || this.filters.category.includes(r.category);
-            const categoryPrice = r.price_categories ? parseFloat(r.price_categories.price) : null;
-            const variantPrice = r.product_variants && r.product_variants[0]?.price_override;
-            const price = variantPrice || categoryPrice || r.base_price || r.price || 0;
+            const price = Number(r.price || r.base_price || 0);
             const e = price >= this.filters.minPrice && price <= this.filters.maxPrice;
             return t && e;
-        }).sort((r, t) => this.sortBy === "price-asc" ? (r.base_price || 0) - (t.base_price || 0) : this.sortBy === "price-desc" ? (t.base_price || 0) - (r.base_price || 0) : t.id > r.id ? 1 : -1);
+        }).sort((r, t) => this.sortBy === "price-asc" ? Number(r.price || r.base_price || 0) - Number(t.price || t.base_price || 0) : this.sortBy === "price-desc" ? Number(t.price || t.base_price || 0) - Number(r.price || r.base_price || 0) : t.id > r.id ? 1 : -1);
     },
 
     get newDrops() { return this.products.filter(r => r.dropType === "new-drop"); },
     get recentDrops() { return this.products.filter(r => r.dropType === "recent-drop"); },
     get recentDropObjects() { return (this.drops || []).filter(d => d.type === "recent-drop"); },
 
-    priceOf(product, size, color, qualityLevel = 'premium') {
-        if (!product) return 0;
-        const variant = this.variantBySizeColor(product, size, color);
-        if (variant && variant.price_override != null) return parseFloat(variant.price_override);
-
-        const qualityPrices = product.product_quality_prices || product.quality_prices || [];
-        if (qualityPrices.length > 0) {
-          if (this.modalQuality && this.modalQuality.price != null) return parseFloat(this.modalQuality.price);
-          const match = qualityPrices.find(qp => qp.quality_level && qp.quality_level.name && qp.quality_level.name.toLowerCase() === qualityLevel.toLowerCase());
-          if (match && match.price != null) return parseFloat(match.price);
-          const first = qualityPrices.find(qp => qp.price != null);
-          if (first) return parseFloat(first.price);
-        }
-
-        if (product.price_categories && product.price_categories.price != null) return parseFloat(product.price_categories.price);
-
-        return parseFloat(product.base_price || product.price || 0);
+    priceOf(product) {
+        return Number(product?.price || product?.base_price || 0);
     },
 
     get totalPrice() {
@@ -561,9 +523,15 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
         this.paymentModalOpen = true;
     },
 
-    initCart() { this.cartItems = JSON.parse(localStorage.getItem("fof_cart")) || []; },
+    initCart() {
+        const savedItems = JSON.parse(localStorage.getItem("fof_cart")) || [];
+        this.cartItems = savedItems.map(item => {
+            const price = Number(item.basePrice || item.base_price || item.price || 0);
+            return { ...item, basePrice: price, price, totalPrice: price * Number(item.quantity || 1) };
+        });
+    },
 
-    openMomoQuickPay(product, qty = 1, size = "M", color = null, quality = null) {
+    openMomoQuickPay(product, qty = 1, size = "M", color = null) {
         if (this.storeSettings.purchasingDisabled) {
             window.dispatchEvent(new CustomEvent("notify", { detail: { message: "Purchasing is currently disabled.", type: "error" } }));
             return;
@@ -573,7 +541,6 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
         this.modalQuantity = product ? (parseInt(qty) || 1) : 1;
         this.modalSize = product ? (size || product.uiSize || "M") : "M";
         this.modalColor = color || (product && this.colorsOf(product)[0]) || null;
-        this.modalQuality = quality || null;
         this.showMomoModal = true;
     },
 
@@ -781,10 +748,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
         if (this.storeSettings.purchasingDisabled) return;
 
         const variant = this.variantBySizeColor(product, size, color);
-        const categoryPrice = product.price_categories ? parseFloat(product.price_categories.price) : null;
-        const effectivePrice = variant && variant.price_override != null
-            ? parseFloat(variant.price_override)
-            : categoryPrice || parseFloat(product.base_price || product.price || 0);
+        const effectivePrice = Number(product.price || product.base_price || 0);
         const variantId = variant ? variant.id : null;
 
         const existingItemIndex = this.cartItems.findIndex(item =>
@@ -794,6 +758,8 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
         );
 
         if (existingItemIndex > -1) {
+            this.cartItems[existingItemIndex].basePrice = effectivePrice;
+            this.cartItems[existingItemIndex].price = effectivePrice;
             this.cartItems[existingItemIndex].quantity += parseInt(qty);
             this.cartItems[existingItemIndex].totalPrice = this.cartItems[existingItemIndex].price * this.cartItems[existingItemIndex].quantity;
         } else {
@@ -802,7 +768,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
                 selectedSize: size,
                 selectedColor: color,
                 variantId,
-                qualityLevelId: null,
+                basePrice: effectivePrice,
                 price: effectivePrice,
                 quantity: parseInt(qty),
                 totalPrice: effectivePrice * parseInt(qty)
