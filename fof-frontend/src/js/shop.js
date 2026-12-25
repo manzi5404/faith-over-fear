@@ -17,7 +17,6 @@ const shopLogic = () => ({
     selectedProduct: null,
     activeProduct: null,
     scrolled: false,
-    user: null,
     showMomoModal: false,
     modalQuantity: 1,
     modalSize: "M",
@@ -136,21 +135,6 @@ const shopLogic = () => ({
         });
     },
 
-    ensureLoggedIn() {
-        const token = localStorage.getItem('fof_token');
-        if (!token) {
-            window.dispatchEvent(new CustomEvent('notify', {
-                detail: {
-                    message: 'Please login or sign up before reserving.',
-                    type: 'error'
-                }
-            }));
-            window.location.href = '/login.html';
-            return false;
-        }
-        return true;
-    },
-
     getSessionId() {
         let sessionId = localStorage.getItem('fof_session_id');
         if (!sessionId) {
@@ -208,7 +192,6 @@ const shopLogic = () => ({
     },
 
     async init() {
-        this.user = JSON.parse(localStorage.getItem('fof_user') || 'null');
         this.initCart();
 
         this.loading = true;
@@ -371,8 +354,10 @@ const shopLogic = () => ({
                 this.products = cached;
                 this.drops = [{ title: 'Cached Drops', products: cached, type: 'new-drop', status: 'live' }];
                 this.activeDrop = cached.length > 0 ? cached[0] : null;
+                this.loadError = 'Backend unreachable — showing cached products.';
+            } else {
+                this.loadError = 'Backend unreachable — no products available right now. Please try again later.';
             }
-            this.loadError = 'Backend unreachable — showing cached products.';
             return;
         }
         try {
@@ -839,12 +824,11 @@ const shopLogic = () => ({
     decrementQty(product) { if (product.uiQuantity > 1) product.uiQuantity--; },
 
     initReservation(product, size = "M", color = null) {
-        if (!this.ensureLoggedIn()) return;
         this.selectedProduct = product;
         this.reservationData = {
-            fullName: this.senderName || '',
-            email: this.senderEmail || '',
-            phone: this.senderPhone || '',
+            fullName: '',
+            email: '',
+            phone: '',
             size: size || product.uiSize || "M",
             color: color || (product && this.colorsOf(product)[0]) || '',
             quantity: product.uiQuantity || 1
