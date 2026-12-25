@@ -1,7 +1,6 @@
 const API_BASE_URL = window.API_BASE_URL || (() => {
   const host = window.location.hostname;
   if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:5000';
-  if (document.body?.dataset?.apiBaseUrl) return document.body.dataset.apiBaseUrl;
   return 'https://fof-backend-production.up.railway.app';
 })();
 
@@ -15,7 +14,10 @@ const collectionsLogic = () => ({
     this.loading = true;
     this.loadError = '';
     try {
-      const res = await fetch(`${API_BASE_URL}/api/collections?includeDrops=true`);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(`${API_BASE_URL}/api/collections?includeDrops=true`, { signal: controller.signal });
+      clearTimeout(timer);
       if (!res.ok) throw new Error(`Collections request failed (${res.status})`);
       const data = await res.json();
       if (data.success) {
@@ -27,7 +29,7 @@ const collectionsLogic = () => ({
       } else throw new Error(data.error || 'Collections could not be loaded');
     } catch (e) {
       console.error('Failed to load collections', e);
-      this.loadError = e.message || 'Collections could not be loaded';
+      this.loadError = e.message || 'Collections could not be loaded — backend may be unreachable.';
     } finally {
       this.loading = false;
     }

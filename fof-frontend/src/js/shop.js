@@ -37,6 +37,7 @@ const shopLogic = () => ({
     copyFeedback: "",
     paymentModalOpen: false,
     configLoading: true,
+    backendOnline: null,
     storeConfig: {
         store_mode: 'live',
         announcement: '',
@@ -54,11 +55,9 @@ const shopLogic = () => ({
 
     async submitContact() {
         try {
-const res = await fetch(`${API_BASE_URL}/api/contact`, {
-                // Debug to catch wrong endpoint
+            const res = await this.timedFetch(`${API_BASE_URL}/api/contact`, {
                 headers: { 'Content-Type': 'application/json' },
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     name: this.contactName,
                     email: this.contactEmail,
@@ -66,7 +65,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
                     subject: this.contactSubject,
                     message: this.contactMessage
                 })
-            });
+            }, 8000);
             const data = await res.json();
             if (data.success) {
                 this.contactName = '';
@@ -215,36 +214,46 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
         this.loading = true;
         this.configLoading = true;
 
+        // Backend reachability check — if offline, skip settings fetch and use cached data.
+        this.backendOnline = await window.apiIsReachable(API_BASE_URL);
+
         // Site closed/live gate (blocks entire page when closed)
-        try {
-            const settingsRes = await fetch(`${API_BASE_URL}/api/settings`);
-            const settingsData = await settingsRes.json();
-            const settings = settingsData?.settings || {};
+        if (this.backendOnline) {
+            try {
+                const settingsRes = await fetch(`${API_BASE_URL}/api/settings`, {
+                    signal: AbortSignal.timeout(5000),
+                });
+                const settingsData = await settingsRes.json();
+                const settings = settingsData?.settings || {};
 
-            this.siteGate.status = String(settings.siteStatus || 'live').toLowerCase();
+                this.siteGate.status = String(settings.siteStatus || 'live').toLowerCase();
 
-            // settings.siteClosedImages stored as JSON array string
-            let imgs = settings.siteClosedImages;
-            if (typeof imgs === 'string') {
-                const t = imgs.trim();
-                if (t.startsWith('[')) {
-                    try { imgs = JSON.parse(t); } catch { imgs = []; }
-                } else {
-                    imgs = t.split(',').map(s => s.trim()).filter(Boolean);
+                let imgs = settings.siteClosedImages;
+                if (typeof imgs === 'string') {
+                    const t = imgs.trim();
+                    if (t.startsWith('[')) {
+                        try { imgs = JSON.parse(t); } catch { imgs = []; }
+                    } else {
+                        imgs = t.split(',').map(s => s.trim()).filter(Boolean);
+                    }
                 }
+                this.siteGate.images = Array.isArray(imgs) ? imgs : [];
+
+                this.renderSiteGate();
+                if (this.isClosedMode()) return;
+
+            } catch (e) {
+                console.warn('[SITE_GATE] settings fetch failed, defaulting to live', e);
+                this.backendOnline = false;
             }
-            this.siteGate.images = Array.isArray(imgs) ? imgs : [];
-
-            this.renderSiteGate();
-            if (this.isClosedMode()) return;
-
-        } catch (e) {
-            console.warn('[SITE_GATE] settings fetch failed, defaulting to live', e);
+        } else {
+            window.dispatchEvent(new CustomEvent('notify', {
+                detail: { message: 'Backend unreachable — showing cached content.', type: 'warning' }
+            }));
         }
         this.configLoading = false;
 
         try {
-
             const urlParams = new URLSearchParams(window.location.search);
             const productId = urlParams.get('id');
             const pathname = window.location.pathname.replace(/\/$/, '') || '/';
@@ -252,7 +261,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
                 const cached = this.getCachedProduct(productId);
                 if (cached) {
                     this.loadProductFromCache(cached);
-                } else {
+                } else if (this.backendOnline) {
                     await this.fetchProductById(productId);
                 }
             } else if (pathname === '/shop.html' || pathname === '/archive.html' || pathname === '/lookbook.html') {
@@ -263,11 +272,17 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
         } finally {
             this.loading = false;
             this.configLoading = false;
-            // Ensure overlay stays when closed
             this.renderSiteGate();
         }
 
         window.addEventListener('cart-updated', () => this.initCart());
+    },
+
+    timedFetch(url, options = {}, ms = 8000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), ms);
+        return fetch(url, { ...options, signal: controller.signal })
+            .finally(() => clearTimeout(timer));
     },
 
     renderSiteGate() {
@@ -349,10 +364,21 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
 
     async fetchDropAndProducts() {
         this.loadError = '';
+        if (!this.backendOnline) {
+            // Use cached products when backend is offline.
+            const cached = JSON.parse(localStorage.getItem('fof_product_cache') || '[]');
+            if (cached.length > 0) {
+                this.products = cached;
+                this.drops = [{ title: 'Cached Drops', products: cached, type: 'new-drop', status: 'live' }];
+                this.activeDrop = cached.length > 0 ? cached[0] : null;
+            }
+            this.loadError = 'Backend unreachable — showing cached products.';
+            return;
+        }
         try {
             const isLookbook = document.body && document.body.dataset.page === 'lookbook';
             const typeFilter = isLookbook ? 'recent-drop' : 'new-drop';
-            const res = await fetch(`${API_BASE_URL}/api/drops?includeProducts=true&type=${typeFilter}`);
+            const res = await this.timedFetch(`${API_BASE_URL}/api/drops?includeProducts=true&type=${typeFilter}`, {}, 8000);
             if (!res.ok) throw new Error(`Drop request failed (${res.status})`);
             const data = await res.json();
             if (!data.success || !Array.isArray(data.drops)) throw new Error(data.error || 'Drops could not be loaded');
@@ -413,9 +439,21 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
 
     async fetchProductById(productId) {
         if (this.productFetches[productId]) return this.productFetches[productId];
+        if (!this.backendOnline) {
+            const cached = this.getCachedProduct(productId);
+            if (cached) {
+                this.selectedProduct = cached;
+                this.activeProduct = cached;
+                this.selectedSize = cached.sizes && cached.sizes.length > 0 ? cached.sizes[0] : "M";
+                const variants = cached.product_variants || cached.variants || [];
+                this.selectedColor = cached.colors && cached.colors.length > 0 ? cached.colors[0] : (variants.length > 0 ? variants[0].color : "");
+                return cached;
+            }
+            return null;
+        }
         const request = (async () => {
             try {
-                const res = await fetch(`${API_BASE_URL}/api/products/id/${productId}`);
+                const res = await this.timedFetch(`${API_BASE_URL}/api/products/id/${productId}`, {}, 8000);
                 const data = await res.json();
                 if (data.success && data.product) {
                     const p = data.product;
@@ -666,12 +704,11 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
         let createdOrderIds = [];
         let orderTimeout;
 
-        try {
+            try {
             const orderController = new AbortController();
             orderTimeout = window.setTimeout(() => orderController.abort(), 12000);
-            const response = await fetch(`${API_BASE_URL}/api/orders`, {
+            const response = await this.timedFetch(`${API_BASE_URL}/api/orders`, {
                 method: 'POST',
-                signal: orderController.signal,
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': token ? `Bearer ${token}` : '',
@@ -684,7 +721,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
                     customer_email: this.senderEmail || null,
                     customer_phone: this.senderPhone
                 })
-            });
+            }, 12000);
             
             let result;
             const contentType = response.headers.get('content-type');
@@ -825,7 +862,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
         this.loading = true;
 
         try {
-            const response = await fetch(`${API_BASE_URL}/api/waitlist`, {
+            const response = await this.timedFetch(`${API_BASE_URL}/api/waitlist`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -836,7 +873,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
                     phone: this.reservationData.phone || null,
                     source: this.selectedProduct ? `product:${this.selectedProduct.id}` : 'web'
                 })
-            });
+            }, 8000);
 
             const result = await response.json();
 
