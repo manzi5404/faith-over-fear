@@ -1,7 +1,6 @@
 import axios from 'axios';
 
-const isProduction = typeof window !== 'undefined' && window.location.hostname === 'faithoverfearrw.netlify.app';
-const API_BASE_URL = isProduction ? 'https://faith-over-fear-mqgz.onrender.com' : (import.meta.env.VITE_API_URL || '');
+const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 const ADMIN_API_URL = `${API_BASE_URL}/api/admin/drops`;
 
 axios.defaults.baseURL = API_BASE_URL;

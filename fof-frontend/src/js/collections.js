@@ -1,18 +1,22 @@
-const API_BASE_URL = window.API_BASE_URL || document.body?.dataset?.apiBaseUrl || (() => {
+const API_BASE_URL = window.API_BASE_URL || (() => {
   const host = window.location.hostname;
   if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:5000';
+  if (document.body?.dataset?.apiBaseUrl) return document.body.dataset.apiBaseUrl;
   return 'https://fof-backend-production.up.railway.app';
 })();
 
 const collectionsLogic = () => ({
   collections: [],
   loading: true,
+  loadError: '',
   user: JSON.parse(localStorage.getItem('fof_user') || 'null'),
 
   async init() {
     this.loading = true;
+    this.loadError = '';
     try {
       const res = await fetch(`${API_BASE_URL}/api/collections?includeDrops=true`);
+      if (!res.ok) throw new Error(`Collections request failed (${res.status})`);
       const data = await res.json();
       if (data.success) {
         this.collections = data.collections.map(c => ({
@@ -20,9 +24,10 @@ const collectionsLogic = () => ({
           coverImage: c.image_url || this.firstDropImage(c.drops),
           drops: (c.drops || []).map(d => this.normalizeDrop(d)),
         }));
-      }
+      } else throw new Error(data.error || 'Collections could not be loaded');
     } catch (e) {
       console.error('Failed to load collections', e);
+      this.loadError = e.message || 'Collections could not be loaded';
     } finally {
       this.loading = false;
     }

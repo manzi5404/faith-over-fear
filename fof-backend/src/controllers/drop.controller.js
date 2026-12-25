@@ -13,10 +13,12 @@ async function getActiveDrop(req, res) {
 
 async function getAllDrops(req, res) {
   try {
-    const isAdmin = req.user && req.user.role === 'admin';
     const includeProducts = req.query.includeProducts === 'true';
     const type = req.query.type || null;
-    const drops = await dropService.getAllDrops(isAdmin, includeProducts, type);
+    // Archive needs historical closed drops; the storefront stays limited to
+    // currently visible statuses.
+    const includeHistorical = (req.user && req.user.role === 'admin') || type === 'recent-drop';
+    const drops = await dropService.getAllDrops(includeHistorical, includeProducts, type);
     return res.status(200).json({ success: true, drops });
   } catch (err) {
     return handleServiceError(res, err, req);

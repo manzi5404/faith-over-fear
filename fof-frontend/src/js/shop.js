@@ -4,6 +4,7 @@ const LOGIN_PATH = document.body?.dataset?.loginPath || '/login.html';
 const shopLogic = () => ({
     products: [],
     drops: [],
+    loadError: '',
     loading: false,
     activeDrop: null,
     selectedDrop: null,
@@ -347,12 +348,15 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
     },
 
     async fetchDropAndProducts() {
+        this.loadError = '';
         try {
             const isLookbook = document.body && document.body.dataset.page === 'lookbook';
             const typeFilter = isLookbook ? 'recent-drop' : 'new-drop';
             const res = await fetch(`${API_BASE_URL}/api/drops?includeProducts=true&type=${typeFilter}`);
+            if (!res.ok) throw new Error(`Drop request failed (${res.status})`);
             const data = await res.json();
-            if (data.success && Array.isArray(data.drops)) {
+            if (!data.success || !Array.isArray(data.drops)) throw new Error(data.error || 'Drops could not be loaded');
+            {
                 this.drops = data.drops.map(drop => {
                     const mappedProducts = (drop.products || []).map(p => {
                         const variants = p.product_variants || [];
@@ -400,6 +404,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
             }
         } catch (err) {
             console.error("Failed to fetch drops and products:", err);
+            this.loadError = err.message || 'Drops could not be loaded. Please try again.';
             this.activeDrop = null;
             this.products = [];
             this.drops = [];
@@ -600,6 +605,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
     },
 
     async verifyPayment() {
+        if (this.loading) return;
         if (!this.senderName || !this.senderPhone) {
             window.dispatchEvent(new CustomEvent("notify", { detail: { message: "Please fill in your name and phone.", type: "error" } }));
             return;
@@ -649,11 +655,23 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
             itemsList = `- ${checkoutProduct.name}${colorStr} (${this.modalSize}) x${this.modalQuantity} [${this.totalPrice} FRW]`;
         }
 
+        // Open the tab during the user gesture; browsers otherwise block the
+        // WhatsApp tab after the asynchronous order request completes.
+        const whatsappTab = window.open('about:blank', '_blank');
+        const sendWhatsApp = message => {
+            const url = `https://wa.me/250781718450?text=${encodeURIComponent(message)}`;
+            if (whatsappTab && !whatsappTab.closed) whatsappTab.location.href = url;
+            else window.location.assign(url);
+        };
         let createdOrderIds = [];
+        let orderTimeout;
 
         try {
+            const orderController = new AbortController();
+            orderTimeout = window.setTimeout(() => orderController.abort(), 12000);
             const response = await fetch(`${API_BASE_URL}/api/orders`, {
                 method: 'POST',
+                signal: orderController.signal,
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': token ? `Bearer ${token}` : '',
@@ -690,7 +708,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
             const orderIdStr = createdOrderIds.length > 0 ? createdOrderIds.join(', ') : 'N/A';
             const message = `F>F PAYMENT VERIFICATION\n----------------------------\nOrder ID: ${orderIdStr}\nCustomer: ${this.senderName}\nPhone: ${this.senderPhone}\n\nItems:\n${itemsList}\n\nTOTAL: ${total} FRW\n----------------------------\nI have already sent the payment. Please verify this order.`;
 
-            window.open(`https://wa.me/250781718450?text=${encodeURIComponent(message)}`, "_blank");
+            sendWhatsApp(message);
 
             if (isCartCheckout) {
                 this.cartItems = [];
@@ -718,18 +736,14 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
 
             const fallbackMessage = `F>F PAYMENT VERIFICATION (Direct)\n----------------------------\nCustomer: ${this.senderName}\nPhone: ${this.senderPhone}\n\nItems:\n${itemsList}\n\nTOTAL: ${total} FRW\n----------------------------\nI have already sent the payment for these items. Please verify and process my order.\nNote: Order creation encountered an issue. Please contact support with your order details.`;
 
-            window.open(`https://wa.me/250781718450?text=${encodeURIComponent(fallbackMessage)}`, "_blank");
-
-            if (isCartCheckout) {
-                this.cartItems = [];
-                this.persistCart();
-            }
+            sendWhatsApp(fallbackMessage);
             setTimeout(() => {
                 this.paymentModalOpen = false;
                 this.showMomoModal = false;
                 this.activeProduct = null;
             }, 500);
         } finally {
+            if (orderTimeout) window.clearTimeout(orderTimeout);
             this.loading = false;
         }
     },
