@@ -125,7 +125,7 @@ const shopLogic = () => ({
     preloadDropImages(drop) {
         if (!drop || !drop.products) return;
         drop.products.forEach(p => {
-            const imgs = p.images || p.image_urls || [];
+            const imgs = this.extractProductImages(p);
             imgs.forEach(src => {
                 if (src && src !== '/placeholder.jpg') {
                     const img = new Image();
@@ -176,19 +176,43 @@ const shopLogic = () => ({
 
     resolveImage(product) {
         if (!product) return '/placeholder.jpg';
-        let imgList = [];
-        try {
-            if (typeof product.image === 'string' && product.image.startsWith('[')) {
-                imgList = JSON.parse(product.image);
-            } else if (Array.isArray(product.images)) {
-                imgList = product.images;
-            } else if (product.image) {
-                imgList = [product.image];
+        const imgs = this.extractProductImages(product);
+        return (imgs && imgs.length > 0) ? imgs[0] : '/placeholder.jpg';
+    },
+
+    extractProductImages(product) {
+        if (!product) return [];
+        const imgs = [];
+        if (typeof product.image === 'string') {
+            if (product.image.startsWith('[')) {
+                try { imgs.push(...JSON.parse(product.image)); } catch { imgs.push(product.image); }
+            } else if (product.image.startsWith('http') || product.image.startsWith('/')) {
+                imgs.push(product.image);
             }
-        } catch (e) {
-            console.error("Image resolution failed for product:", product.id, e);
         }
-        return (imgList && imgList.length > 0) ? imgList[0] : '/placeholder.jpg';
+        if (Array.isArray(product.images)) imgs.push(...product.images.filter(Boolean));
+        if (Array.isArray(product.image_urls)) imgs.push(...product.image_urls.filter(Boolean));
+        if (Array.isArray(product.gallery)) imgs.push(...product.gallery.filter(Boolean));
+        if (Array.isArray(product.photos)) imgs.push(...product.photos.filter(Boolean));
+        if (product.cloudinary_url) imgs.push(product.cloudinary_url);
+        const variants = product.product_variants || product.variants || [];
+        variants.forEach(v => {
+            if (v.image && (v.image.startsWith('http') || v.image.startsWith('/'))) imgs.push(v.image);
+            if (v.image_url && (v.image_url.startsWith('http') || v.image_url.startsWith('/'))) imgs.push(v.image_url);
+            if (v.cloudinary_url) imgs.push(v.cloudinary_url);
+        });
+        return [...new Set(imgs)];
+    },
+
+    resolveDropImage(drop) {
+        if (!drop) return '/placeholder.jpg';
+        if (drop.image_url && (drop.image_url.startsWith('http') || drop.image_url.startsWith('/'))) return drop.image_url;
+        if (drop.cloudinary_url) return drop.cloudinary_url;
+        if (drop.products && drop.products.length > 0) {
+            const imgs = this.extractProductImages(drop.products[0]);
+            if (imgs.length > 0) return imgs[0];
+        }
+        return '/placeholder.jpg';
     },
 
     async init() {
@@ -334,7 +358,7 @@ const shopLogic = () => ({
                         showDetails: false,
                         uiQuantity: 1,
                         uiSize: p.sizes && p.sizes.length > 0 ? p.sizes[0] : "M",
-                        images: p.images || p.image_urls || [],
+                        images: this.extractProductImages(p),
                         status: p.status || "live",
                         colors: variantColors.length > 0 ? variantColors : (Array.isArray(p.colors) ? p.colors : []),
                         sizes: variantSizes.length > 0 ? variantSizes : (Array.isArray(p.sizes) ? p.sizes : [])
@@ -381,7 +405,7 @@ const shopLogic = () => ({
                             showDetails: false,
                             uiQuantity: 1,
                             uiSize: p.sizes && p.sizes.length > 0 ? p.sizes[0] : "M",
-                            images: p.images || p.image_urls || [],
+                        images: this.extractProductImages(p),
                             status: drop.status || "live",
                             colors: variantColors.length > 0 ? variantColors : (Array.isArray(p.colors) ? p.colors : []),
                             sizes: variantSizes.length > 0 ? variantSizes : (Array.isArray(p.sizes) ? p.sizes : [])
@@ -452,7 +476,7 @@ const shopLogic = () => ({
                         showDetails: false,
                         uiQuantity: 1,
                         uiSize: p.sizes && p.sizes.length > 0 ? p.sizes[0] : 'M',
-                        images: p.images || p.image_urls || [],
+                        images: this.extractProductImages(p),
                         status: p.status || 'live',
                         colors: variantColors.length > 0 ? variantColors : (Array.isArray(p.colors) ? p.colors : []),
                         sizes: variantSizes.length > 0 ? variantSizes : (Array.isArray(p.sizes) ? p.sizes : [])
@@ -476,11 +500,11 @@ const shopLogic = () => ({
 
     resolveDropImage(drop) {
         if (!drop) return '/placeholder.jpg';
-        if (drop.image_url) return drop.image_url;
+        if (drop.image_url && (drop.image_url.startsWith('http') || drop.image_url.startsWith('/'))) return drop.image_url;
+        if (drop.cloudinary_url) return drop.cloudinary_url;
         if (drop.products && drop.products.length > 0) {
-            const firstProduct = drop.products[0];
-            if (firstProduct.images && firstProduct.images.length > 0) return firstProduct.images[0];
-            if (firstProduct.image_urls && firstProduct.image_urls.length > 0) return firstProduct.image_urls[0];
+            const imgs = this.extractProductImages(drop.products[0]);
+            if (imgs.length > 0) return imgs[0];
         }
         return '/placeholder.jpg';
     },
