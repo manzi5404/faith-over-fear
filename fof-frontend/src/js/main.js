@@ -12,7 +12,7 @@ import './promo.js';
 const API_BASE_URL = import.meta.env.VITE_API_URL || (() => {
     const host = window.location.hostname;
     if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:5000';
-    return 'https://fof-backend-production.up.railway.app';
+    return 'https://faith-over-fear-mqgz.onrender.com';
 })();
 
 window.API_BASE_URL = API_BASE_URL;
