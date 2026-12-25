@@ -42,6 +42,7 @@ const shopLogic = () => ({
         reservation_enabled: false
     },
     cartItems: [],
+    cartLoading: true,
     productFetches: {},
 
     contactName: '',
@@ -179,7 +180,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
     // Disable waitlist/reservation mode on product page.
     // Users should always see Add to Cart / Pay with MoMo.
     siteGate: {
-        status: null,
+        status: 'live',
         images: [],
         email: ''
     },
@@ -208,6 +209,7 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
 
     async init() {
         this.user = JSON.parse(localStorage.getItem('fof_user') || 'null');
+        this.initCart();
 
         this.loading = true;
         this.configLoading = true;
@@ -238,11 +240,13 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
         } catch (e) {
             console.warn('[SITE_GATE] settings fetch failed, defaulting to live', e);
         }
+        this.configLoading = false;
 
         try {
 
             const urlParams = new URLSearchParams(window.location.search);
             const productId = urlParams.get('id');
+            const pathname = window.location.pathname.replace(/\/$/, '') || '/';
             if (productId) {
                 const cached = this.getCachedProduct(productId);
                 if (cached) {
@@ -250,10 +254,9 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
                 } else {
                     await this.fetchProductById(productId);
                 }
-            } else {
+            } else if (pathname === '/shop.html' || pathname === '/archive.html' || pathname === '/lookbook.html') {
                 await this.fetchDropAndProducts();
             }
-            await this.initCart();
         } catch (error) {
             console.error("Initialization failed:", error);
         } finally {
@@ -524,11 +527,13 @@ const res = await fetch(`${API_BASE_URL}/api/contact`, {
     },
 
     initCart() {
-        const savedItems = JSON.parse(localStorage.getItem("fof_cart")) || [];
+        let savedItems = [];
+        try { savedItems = JSON.parse(localStorage.getItem("fof_cart") || '[]'); } catch (error) { console.warn('Stored cart could not be read; starting empty.', error); }
         this.cartItems = savedItems.map(item => {
             const price = Number(item.basePrice || item.base_price || item.price || 0);
             return { ...item, basePrice: price, price, totalPrice: price * Number(item.quantity || 1) };
         });
+        this.cartLoading = false;
     },
 
     openMomoQuickPay(product, qty = 1, size = "M", color = null) {

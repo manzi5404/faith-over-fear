@@ -17,6 +17,7 @@ const productLogic = () => ({
     quantity: 1,
     selectedSize: "",
     currentImage: 0,
+    touchStartX: 0,
     relatedItems: [],
     loadingPDP: true,
     viewedInstructions: false,
@@ -93,6 +94,23 @@ const productLogic = () => ({
         return this.product && this.product.images[this.currentImage]
             ? this.product.images[this.currentImage]
             : "";
+    },
+
+    previousImage() {
+        const count = this.product?.images?.length || 0;
+        if (count > 1) this.currentImage = (this.currentImage - 1 + count) % count;
+    },
+
+    nextImage() {
+        const count = this.product?.images?.length || 0;
+        if (count > 1) this.currentImage = (this.currentImage + 1) % count;
+    },
+
+    handleImageSwipe(event) {
+        const endX = event.changedTouches?.[0]?.clientX;
+        const distance = endX - this.touchStartX;
+        if (Math.abs(distance) < 40) return;
+        distance < 0 ? this.nextImage() : this.previousImage();
     },
 
     get unitPrice() {
