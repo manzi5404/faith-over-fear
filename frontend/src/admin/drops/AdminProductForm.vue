@@ -19,24 +19,11 @@
           placeholder="E.g., Heavyweight Tee"
         />
       </div>
-      <div class="space-y-2">
-        <label class="text-sm font-medium text-slate-400">Price Category</label>
-        <select
-          v-model="productData.price_category_id"
-          class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm"
-        >
-          <option :value="null">No Category (use custom price)</option>
-          <option v-for="cat in priceCategories" :key="cat.id" :value="cat.id">
-            {{ cat.name }} — {{ Number(cat.price).toLocaleString() }} FRW
-          </option>
-        </select>
-        <p class="text-[10px] text-slate-500">Selecting a category sets the product price automatically.</p>
-      </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div class="space-y-2">
-        <label class="text-sm font-medium text-slate-400">Custom Price (FRW)</label>
+        <label class="text-sm font-medium text-slate-400">Price (FRW)</label>
         <input 
           type="number"
           step="0.01"
@@ -44,33 +31,8 @@
           class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm"
           placeholder="0.00"
         />
-        <p class="text-[10px] text-slate-500">Used when no price category is selected.</p>
       </div>
 
-    <div class="space-y-3">
-      <label class="text-sm font-medium text-slate-400">Default Quality Level</label>
-      <select v-model="productData.default_quality_level" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm">
-        <option value="premium">Premium</option>
-        <option value="luxe">Luxe</option>
-      </select>
-    </div>
-
-    <div class="space-y-3">
-      <label class="text-sm font-medium text-slate-400">Quality Level Prices (FRW)</label>
-      <div class="grid grid-cols-3 gap-4">
-        <div v-for="level in qualityLevels" :key="level.id" class="space-y-1">
-          <label class="text-xs font-bold uppercase tracking-widest text-slate-500">{{ level.name }}</label>
-          <input
-            type="number"
-            step="0.01"
-            min="0"
-            :placeholder="level.name + ' price'"
-            :value="getQualityPrice(level.id)"
-            @input="setQualityPrice(level.id, $event.target.value)"
-            class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm"
-          />
-        </div>
-      </div>
     </div>
 
     <div class="space-y-2">
@@ -137,10 +99,6 @@ const props = defineProps({
   initialData: {
     type: Object,
     default: null
-  },
-  priceCategories: {
-    type: Array,
-    default: () => []
   }
 });
 
@@ -154,33 +112,11 @@ const productData = reactive({
   colors: [],
   image_urls: [],
   is_active: true,
-  default_quality_level: 'premium',
-  price_category_id: null
 });
 
 const colorsInput = ref('');
 const errors = reactive({});
 const isEditing = ref(false);
-
-const qualityLevels = [
-  { id: 1, name: 'Premium' },
-  { id: 2, name: 'Luxe' }
-];
-
-const qualityPrices = ref([]);
-
-const getQualityPrice = (levelId) => {
-  const entry = qualityPrices.value.find(q => q.quality_level_id === levelId);
-  return entry ? entry.price : '';
-};
-
-const setQualityPrice = (levelId, value) => {
-  const price = value === '' ? 0 : parseFloat(value);
-  qualityPrices.value = qualityPrices.value.filter(q => q.quality_level_id !== levelId);
-  if (!isNaN(price) && price >= 0) qualityPrices.value.push({ quality_level_id: levelId, price });
-};
-
-const nameToId = { 'Premium': 1, 'Luxe': 2 };
 
 const applyInitialData = (initialData) => {
   Object.assign(productData, {
@@ -191,18 +127,11 @@ const applyInitialData = (initialData) => {
     colors: [],
     image_urls: [],
     is_active: true,
-    default_quality_level: 'premium',
-    price_category_id: null,
     ...(initialData || {})
   });
 
   isEditing.value = !!initialData?.id || !!initialData?.tempId;
-  productData.default_quality_level = initialData?.default_quality_level || (initialData?.default_quality_level_id === 2 ? 'luxe' : initialData?.default_quality_level_id === 1 ? 'premium' : 'premium');
   colorsInput.value = Array.isArray(productData.colors) ? productData.colors.join(', ') : '';
-  qualityPrices.value = (initialData?.quality_prices || []).map(q => ({
-    quality_level_id: q.quality_level_id || nameToId[q.quality_name],
-    price: q.price !== undefined && q.price !== null && q.price !== '' ? parseFloat(q.price) : 0
-  })).filter(q => q.quality_level_id);
 };
 
 watch(() => props.initialData, applyInitialData, { immediate: true });
@@ -216,16 +145,13 @@ onMounted(() => {
 const handleSave = () => {
   errors.name = !productData.name ? 'Required' : '';
   const customPrice = parseFloat(productData.price);
-  const hasCustomPrice = !isNaN(customPrice) && customPrice > 0;
-  const categoryPrice = priceCategories.value.find(c => c.id === productData.price_category_id)?.price;
-  const effectivePrice = hasCustomPrice ? customPrice : (categoryPrice || 0);
-  errors.price = effectivePrice <= 0 ? 'Invalid' : '';
+  const effectivePrice = Number.isFinite(customPrice) ? customPrice : 0;
+  errors.price = effectivePrice <= 0 ? 'Enter a price greater than zero' : '';
   
   if (errors.name || errors.price) return;
 
   productData.colors = colorsInput.value.split(',').map(c => c.trim()).filter(Boolean);
   productData.price = effectivePrice;
-  const levelId = nameToId[productData.default_quality_level] || 1;
-  emit('save', { ...productData, default_quality_level_id: levelId, quality_prices: qualityPrices.value });
+  emit('save', { ...productData, price: effectivePrice });
 };
 </script>

@@ -164,20 +164,7 @@
               </div>
 
               <div class="space-y-2">
-                <label class="text-xs font-medium text-slate-400">Price Category</label>
-                <select
-                  v-model="product.price_category_id"
-                  class="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-                >
-                  <option :value="null">No Category (use custom price)</option>
-                  <option v-for="cat in priceCategories" :key="cat.id" :value="cat.id">
-                    {{ cat.name }} — {{ Number(cat.price).toLocaleString() }} FRW
-                  </option>
-                </select>
-              </div>
-
-              <div class="space-y-2">
-                <label class="text-xs font-medium text-slate-400">Custom Price (FRW)</label>
+                <label class="text-xs font-medium text-slate-400">Price (FRW)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -257,29 +244,6 @@
                 </div>
               </div>
 
-              <!-- Quality Level Selector -->
-              <div class="space-y-2 md:col-span-2">
-                <label class="text-xs font-medium text-slate-400">Default Quality Level</label>
-                <select v-model="product.default_quality_level" class="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
-                  <option value="premium">Premium</option>
-                  <option value="luxe">Luxe</option>
-                </select>
-              </div>
-
-              <!-- Quality Prices -->
-              <div class="space-y-2 md:col-span-2">
-                <label class="text-xs font-medium text-slate-400">Quality Prices (FRW)</label>
-                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                   <div>
-                     <span class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Premium</span>
-                      <input type="number" v-model="product.quality_prices.premium" class="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mt-1" placeholder="Premium price" />
-                   </div>
-                   <div>
-                     <span class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Luxe</span>
-                      <input type="number" v-model="product.quality_prices.luxe" class="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mt-1" placeholder="Luxe price" />
-                   </div>
-                 </div>
-              </div>
             </div>
           </div>
         </div>
@@ -364,9 +328,6 @@ const emptyProduct = () => ({
   colorsInput: '',
   quantity: 1,
   image_urls: [],
-  quality_prices: { premium: '', luxe: '' },
-  default_quality_level: 'premium',
-  price_category_id: null,
   tempId: Date.now() + Math.random(),
   uploading: false
 });
@@ -377,10 +338,7 @@ onMounted(async () => {
       const sizes = Array.isArray(p.sizes) ? p.sizes : (p.size ? [p.size] : []);
       const colors = Array.isArray(p.colors) ? p.colors : (p.colorsInput ? p.colorsInput.split(',').map(c => c.trim()).filter(Boolean) : []);
       const image_urls = Array.isArray(p.image_urls) ? p.image_urls : (p.image_url ? [p.image_url] : []);
-      const quality_prices = p.quality_prices || { premium: '', luxe: '' };
-      const default_quality_level = p.default_quality_level || (p.default_quality_level_id ? (p.default_quality_level_id === 1 ? 'premium' : p.default_quality_level_id === 2 ? 'luxe' : 'premium') : 'premium');
-      const price_category_id = p.price_category_id || (p.price_categories?.id ? p.price_categories.id : null);
-      return { ...p, sizes, colors, colorsInput: colors.join(', '), image_urls, quality_prices, default_quality_level, price_category_id, uploading: false };
+      return { ...p, sizes, colors, colorsInput: colors.join(', '), image_urls, uploading: false };
     };
     Object.assign(formData, {
       name: props.initialData.title || props.initialData.name || '',

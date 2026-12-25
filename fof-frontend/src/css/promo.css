@@ -1,0 +1,6 @@
+.fof-discount-ticker { position: relative; z-index: 20; width: 100%; height: 38px; overflow: hidden; display: flex; align-items: center; background: var(--ink, #171713); color: var(--paper, #f8f5df); }
+.fof-discount-ticker__track { width: max-content; display: flex; align-items: center; animation: fof-site-promo 22s linear infinite; }
+.fof-discount-ticker__track span { flex: none; padding: 0 25px; color: var(--paper, #f8f5df); font: 500 10px/38px 'Oswald',sans-serif; letter-spacing: .19em; text-transform: uppercase; }
+.fof-discount-ticker__track span::after { content: '✳'; padding-left: 50px; color: var(--accent, #d84b40); }
+@keyframes fof-site-promo { to { transform: translateX(-33.333%); } }
+@media (prefers-reduced-motion: reduce) { .fof-discount-ticker__track { animation: none; width: 100%; justify-content: center; }.fof-discount-ticker__track span:not(:first-child) { display: none; } }

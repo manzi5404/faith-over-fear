@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 
-const closedGateScript = `<script>(function(){if(/^\/closed\.html(\?.*)?$/.test(location.pathname+location.search))return;var g=document.getElementById('fof-gate');if(!g){g=document.createElement('style');g.id='fof-gate';g.textContent='body,body *{visibility:hidden!important}';document.documentElement.appendChild(g);}function reveal(){var s=document.getElementById('fof-gate');if(s)s.remove();clearTimeout(t);}function redirect(){location.replace('/closed.html');}var t=setTimeout(reveal,2e3);fetch('/api/settings',{cache:'no-store'}).then(function(r){return r.ok?r.json():{settings:{}};}).then(function(json){var s=json&&json.settings||{};var st=String(s.siteStatus||s.store_mode||s.mode||'live').toLowerCase();if(st==='closed')redirect();else reveal();}).catch(reveal);})();<\/script>`
+const closedGateScript = `<script>(function(){if(/^\\/closed\\.html(\\?.*)?$/.test(location.pathname+location.search))return;function redirect(){location.replace('/closed.html');}fetch('/api/settings',{cache:'no-store'}).then(function(r){return r.ok?r.json():{settings:{}};}).then(function(json){var s=json&&json.settings||{};var st=String(s.siteStatus||s.store_mode||s.mode||'live').toLowerCase();if(st==='closed')redirect();}).catch(function(){});})();<\/script>`
 
 export default defineConfig({
   plugins: [
@@ -24,6 +24,7 @@ export default defineConfig({
         about: './about.html',
         contact: './contact.html',
         lookbook: './lookbook.html',
+        archive: './archive.html',
         closed: './closed.html',
         faq: './faq.html',
         shipping: './shipping.html',

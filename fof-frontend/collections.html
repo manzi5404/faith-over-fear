@@ -59,13 +59,13 @@
       })();
     </script>
       <div class="container">
-        <a href="/shop.html" class="logo" aria-label="Faith Over Fear home">F<span class="logo-accent">&gt;</span>F</a>
+        <a href="/" class="logo" aria-label="Faith Over Fear home">F<span class="logo-accent">&gt;</span>F</a>
         <input type="checkbox" id="menu-toggle" class="menu-toggle" style="display: none;">
         <label for="menu-toggle" class="hamburger" aria-hidden="true"><span></span></label>
         <nav id="primary-nav" class="primary-nav" role="navigation">
           <ul class="nav-list">
             <li><a href="/shop.html">New Arrivals</a></li>
-            <li><a href="/lookbook.html">Lookbook</a></li>
+            <li><a href="/archive.html">Archive</a></li>
             <li><a href="/about.html">About</a></li>
             <li><a href="/contact.html">Contact</a></li>
             <template x-if="!user">
@@ -88,64 +88,30 @@
       </div>
     </header>
 
-    <main class="pt-24 min-h-screen">
-        <div class="container mx-auto px-6 py-12">
-
-            <!-- COLLECTIONS -->
-            <section class="mb-24" x-show="!loading" x-cloak>
-                <div class="flex flex-col md:flex-row md:items-end justify-between mb-12">
-                    <div>
-                        <p class="eyebrow mb-3">Curated Drops</p>
-                        <h1 class="section-title">Our <span>Collections</span></h1>
-                    </div>
-                    <p class="text-muted text-sm max-w-sm">Shop by theme � hand-picked groups of pieces designed to be worn together.</p>
-                </div>
-
-                <template x-for="collection in collections" :key="collection.id">
-                    <section class="mb-24">
-                        <div class="flex flex-col md:flex-row md:items-end justify-between mb-12">
-                            <div>
-                                <p class="eyebrow mb-3" x-text="collection.featured ? 'Featured' : 'Collection'"></p>
-                                <h2 class="section-title" x-text="collection.title"></h2>
-                                <p class="text-muted text-sm max-w-md mt-3" x-text="collection.description"></p>
-                            </div>
-                            <span class="text-[10px] uppercase tracking-[0.3em] text-zinc-600 mt-4 md:mt-0" x-text="collection.drop_count + ' drops'"></span>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8" x-show="collection.drops.length > 0">
-                            <template x-for="drop in collection.drops" :key="drop.id">
-                                <a :href="'/lookbook.html#' + drop.slug" class="fof-product-card group">
-                                    <div class="media hover-crossfade">
-                                        <span class="tag" x-text="collection.title"></span>
-                                        <img :src="resolveImage(drop)" :alt="drop.title" class="front">
-                                    </div>
-                                    <div class="info">
-                                        <div class="flex justify-between items-start">
-                                            <div>
-                                                <h3 class="name" x-text="drop.title"></h3>
-                                                <p class="text-[10px] uppercase tracking-[0.2em] text-muted mt-1" x-text="drop.description || ''"></p>
-                                            </div>
-                                        </div>
-                                        <div class="mt-5">
-                                            <span class="btn-secondary w-full text-center text-[10px] py-3">View Drop</span>
-                                        </div>
-                                    </div>
-                                </a>
-                            </template>
-                        </div>
-
-                        <p x-show="!collection.drops.length" class="text-muted text-sm uppercase tracking-widest">No drops in this collection yet.</p>
-                    </section>
+    <main class="archive-shop archive-collections">
+      <header class="archive-topline"><span class="archive-edition">FAITH OVER FEAR · KIGALI</span><div class="archive-brand"><a class="archive-wordmark" href="/">FAITH OVER FEAR</a><span class="archive-date">COLLECTIONS ? KIGALI</span></div></header>
+      <div class="archive-layout">
+        <aside class="archive-sidebar"><h1>OUR<br>COLLECTIONS</h1><span class="archive-select-label">CURATED DROPS</span><a class="archive-about-link" href="/shop.html">NEW ARRIVALS ↗</a></aside>
+        <section class="archive-products archive-collection-list" x-show="!loading" x-cloak>
+          <template x-for="collection in collections" :key="collection.id">
+            <section class="archive-collection-group">
+              <header><div><span class="archive-index" x-text="collection.featured ? 'FEATURED COLLECTION' : 'COLLECTION'"></span><h2 x-text="collection.title"></h2><p x-text="collection.description || ''"></p></div><span class="archive-count" x-text="collection.drop_count + ' DROPS'"></span></header>
+              <div class="archive-product-grid" x-show="collection.drops.length > 0">
+                <template x-for="drop in collection.drops" :key="drop.id">
+                  <a class="archive-collection-card" :href="'/archive.html#' + drop.slug">
+                    <div class="archive-product-image"><img :src="resolveImage(drop)" :alt="drop.title" loading="lazy"><span class="archive-view">VIEW DROP ↗</span></div>
+                    <div class="archive-product-info"><h3 x-text="drop.title"></h3><p x-text="drop.description || ''"></p></div>
+                  </a>
                 </template>
-
-                <p x-show="collections.length === 0" class="text-muted text-sm uppercase tracking-widest text-center py-20">No collections available right now.</p>
+              </div>
+              <p class="archive-empty" x-show="!collection.drops.length">NO DROPS IN THIS COLLECTION YET.</p>
             </section>
-
-            <!-- LOADING -->
-            <div class="py-32 flex items-center justify-center" x-show="loading" x-cloak>
-                <div class="w-10 h-10 border-2 border-ink/15 border-t-ink rounded-full animate-spin"></div>
-            </div>
-        </div>
+          </template>
+          <p class="archive-empty" x-show="collections.length === 0">NO COLLECTIONS AVAILABLE RIGHT NOW.</p>
+        </section>
+        <div class="archive-loading" x-show="loading" x-cloak>LOADING COLLECTIONS…</div>
+      </div>
+      <div class="archive-bottom"><a href="/shop.html">NEW ARRIVALS <span>↗</span></a><a href="/cart.html">VIEW CART <span>↗</span></a></div>
     </main>
 
     <footer class="bg-fof-dark border-t border-fof-gray py-12">
@@ -164,7 +130,7 @@
                     <h3 class="text-white font-bold mb-4">Navigate</h3>
                     <ul class="space-y-2 text-sm text-gray-400">
                         <li><a href="/shop.html" class="hover:text-fof-accent transition-colors">New Arrivals</a></li>
-                        <li><a href="/lookbook.html" class="hover:text-fof-accent transition-colors">Lookbook</a></li>
+                        <li><a href="/archive.html" class="hover:text-fof-accent transition-colors">Archive</a></li>
                         <li><a href="/about.html" class="hover:text-fof-accent transition-colors">Our Story</a></li>
                         <li><a href="/contact.html" class="hover:text-fof-accent transition-colors">Contact Us</a></li>
                     </ul>

@@ -115,27 +115,7 @@ CREATE INDEX idx_drops_type ON drops (type);
 -- stock: added by migration, never used in any code
 
 -- ============================================================
--- 5. PRICE_CATEGORIES
--- ============================================================
-
-CREATE TABLE price_categories (
-    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name        VARCHAR(100) NOT NULL,
-    price       NUMERIC(15, 2) NOT NULL,
-    sort_order  INTEGER NOT NULL DEFAULT 0,
-    is_active   BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX idx_price_categories_active ON price_categories (is_active) WHERE is_active = TRUE;
-CREATE INDEX idx_price_categories_sort ON price_categories (sort_order);
-
--- Price categories are managed through the admin UI.
--- Use the admin portal to create and update price categories.
-
--- ============================================================
--- 6. QUALITY_LEVELS
+-- QUALITY_LEVELS (historical order/reservation references)
 -- ============================================================
 
 CREATE TABLE quality_levels (
@@ -151,12 +131,6 @@ CREATE TABLE quality_levels (
 CREATE INDEX idx_quality_levels_active ON quality_levels (is_active) WHERE is_active = TRUE;
 CREATE INDEX idx_quality_levels_sort ON quality_levels (sort_order);
 
--- Seed defaults (from code logic)
-INSERT INTO quality_levels (name, description, sort_order, is_active) VALUES
-    ('Premium', 'Upgraded heavyweight fabric. Softer feel, reinforced seams, and a structured collar. Built to last longer.', 1, TRUE),
-    ('Luxe', 'Premium combed cotton, ultra-soft handfeel, and precision tailoring. The highest quality construction for a premium look and feel.', 2, TRUE)
-ON CONFLICT DO NOTHING;
-
 -- ============================================================
 -- 6. PRODUCTS
 -- ============================================================
@@ -167,47 +141,21 @@ CREATE TABLE products (
     name            VARCHAR(255) NOT NULL,
     description     TEXT,
     price           NUMERIC(15, 2) NOT NULL,
-    price_category_id BIGINT,
     sizes           JSONB,
     colors          JSONB,
     image_urls      JSONB,
     status          VARCHAR(50) NOT NULL DEFAULT 'draft',
-    default_quality_level_id BIGINT,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT fk_products_drop
-        FOREIGN KEY (drop_id) REFERENCES drops(id) ON DELETE SET NULL,
-    CONSTRAINT fk_products_price_category
-        FOREIGN KEY (price_category_id) REFERENCES price_categories(id) ON DELETE SET NULL
+        FOREIGN KEY (drop_id) REFERENCES drops(id) ON DELETE SET NULL
 );
 
 CREATE INDEX idx_products_drop ON products (drop_id);
 CREATE INDEX idx_products_active ON products (status) WHERE status = 'live';
 
 -- ============================================================
--- 7. PRODUCT_QUALITY_PRICES
--- ============================================================
-
-CREATE TABLE product_quality_prices (
-    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    product_id          BIGINT NOT NULL,
-    quality_level_id    BIGINT NOT NULL,
-    price               NUMERIC(15, 2) NOT NULL,
-    is_active           BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT fk_pqp_product
-        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
-    CONSTRAINT fk_pqp_quality
-        FOREIGN KEY (quality_level_id) REFERENCES quality_levels(id) ON DELETE RESTRICT,
-    CONSTRAINT uq_product_quality UNIQUE (product_id, quality_level_id)
-);
-
--- NOTE: ON DELETE RESTRICT is correct here — code uses soft-delete (is_active)
--- for price records, and hard-delete is blocked if quality_level is referenced.
-
--- ============================================================
--- 8. ORDERS
+-- 7. ORDERS
 -- ============================================================
 
 CREATE TABLE orders (
@@ -491,16 +439,8 @@ CREATE TRIGGER trg_quality_levels_updated_at
     BEFORE UPDATE ON quality_levels
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
-CREATE TRIGGER trg_price_categories_updated_at
-    BEFORE UPDATE ON price_categories
-    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
 CREATE TRIGGER trg_products_updated_at
     BEFORE UPDATE ON products
-    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-CREATE TRIGGER trg_pqp_updated_at
-    BEFORE UPDATE ON product_quality_prices
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER trg_orders_updated_at

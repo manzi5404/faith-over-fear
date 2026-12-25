@@ -7,6 +7,7 @@ const API_BASE_URL = window.API_BASE_URL || document.body?.dataset?.apiBaseUrl |
 const collectionsLogic = () => ({
   collections: [],
   loading: true,
+  user: JSON.parse(localStorage.getItem('fof_user') || 'null'),
 
   async init() {
     this.loading = true;
