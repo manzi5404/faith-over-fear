@@ -223,7 +223,7 @@ const shopLogic = () => ({
     requireLoginForProductPages() {
         const path = window.location.pathname.toLowerCase();
         const protectedPaths = ['/', '/index.html', '/shop.html', '/product.html', '/lookbook.html'];
-        if (protectedPaths.some(p => path === p || path.startsWith(p))) {
+        if (protectedPaths.some(p => path === p || (p !== '/' && path.startsWith(p)))) {
             const token = localStorage.getItem('fof_token');
             if (!token) {
                 window.location.href = '/login.html';
