@@ -818,7 +818,7 @@ body:has(.archive-shop) > footer { display: none !important; }
 .archive-add { display: block; margin: 0 auto; padding: 4px 0; border: 0; background: none; color: #777; font: 500 9px 'Oswald',sans-serif; letter-spacing: .15em; opacity: 0; cursor: pointer; transition: opacity .2s ease,color .2s ease; }
 .archive-add span { color: #eee; padding-left: 7px; font-size: 14px; }
 .archive-product:hover .archive-add,.archive-add:focus-visible { opacity: 1; }
-.archive-empty { padding: 90px 0; color: #777; text-align: center; font: 500 11px 'Oswald',sans-serif; letter-spacing: .18em; }
+.archive-empty { padding: 120px 0; color: #444; text-align: center; font: 600 14px 'Oswald',sans-serif; letter-spacing: .2em; text-transform: uppercase; background: #fafafa; border: 1px solid #e5e5e5; margin: 40px 20px; border-radius: 0; }
 .archive-loading { grid-column: 2; min-height: 65vh; }
 .archive-bottom { position: fixed; z-index: 10; left: clamp(20px,3.2vw,62px); right: clamp(20px,3.2vw,62px); bottom: 25px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
 .archive-bottom a { color: #dedede; text-decoration: none; font: 500 clamp(21px,2vw,34px)/1 'Inter',sans-serif; letter-spacing: -.03em; pointer-events: auto; }
