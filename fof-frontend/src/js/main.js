@@ -9,10 +9,11 @@ import { initIntro } from './intro.js';
 import { initMotion } from './reveals.js';
 import './promo.js';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || document.body?.dataset?.apiBaseUrl || (() => {
+const API_BASE_URL = import.meta.env.VITE_API_URL || (() => {
     const host = window.location.hostname;
     if (host === 'localhost') return 'http://localhost:5000';
     if (host === '127.0.0.1') return 'http://localhost:5000';
+    if (document.body?.dataset?.apiBaseUrl) return document.body.dataset.apiBaseUrl;
     return 'https://fof-backend-production.up.railway.app';
 })();
 

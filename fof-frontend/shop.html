@@ -172,7 +172,7 @@
               </article>
             </template>
           </div>
-          <div class="archive-empty" x-show="products.length === 0">NO PIECES IN THIS DROP YET.</div>
+          <div class="archive-empty" x-show="products.length === 0" x-text="loadError || 'NO PIECES IN THIS DROP YET.'">NO PIECES IN THIS DROP YET.</div>
         </section>
         <div class="archive-loading" x-show="loading" x-cloak>LOADING THE DROP…</div>
       </div>

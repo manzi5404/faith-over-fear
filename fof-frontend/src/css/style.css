@@ -1399,6 +1399,12 @@ body:not(.archive-home) .site-header .logo { top: 48px; }
 .archive-cart-summary > button.archive-cart-checkout:disabled { background: #aaa798; color: #f8f5df; cursor: not-allowed; }
 .archive-cart-summary > button.archive-cart-checkout:disabled span { color: #f8f5df; }
 .archive-home__page { min-height: calc(100svh - 38px); }
+@media (min-width: 900px) {
+  .archive-cart-screen { grid-template-rows: minmax(0,1fr); }
+  .archive-cart-left,.archive-cart-drawer { grid-row: 1; }
+  .archive-cart-items { flex: 1 1 auto; }
+  .archive-cart-summary { flex: none; margin-top: auto; }
+}
 @media (max-width: 899px) {
   .archive-back-home { top: 48px; }
   .archive-cart-screen { height: auto; min-height: calc(100svh - 38px); }

@@ -156,7 +156,9 @@
           </div>
         </div>
       </section>
-      <div x-show="loading" class="archive-empty">Loading archiveâ€¦</div>
+      <div x-show="loading" class="archive-empty" role="status">Loading archive...</div>
+      <div x-show="!loading && !selectedDrop && drops.length === 0 && loadError" class="archive-empty" x-text="loadError"></div>
+      <div x-show="!loading && !selectedDrop && drops.length === 0 && !loadError" class="archive-empty">NO PAST DROPS AVAILABLE YET.</div>
     </main>
     <footer class="bg-fof-dark border-t border-fof-gray py-12">
         <div class="container mx-auto px-6">
