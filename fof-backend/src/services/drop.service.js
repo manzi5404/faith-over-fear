@@ -221,6 +221,21 @@ async function updateDrop(id, data) {
     for (const product of data.products) {
       if (product.id && existingMap.has(product.id)) {
         incomingIds.add(product.id);
+                const old = existingMap.get(product.id);
+        const same = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
+        const variantsChanged =
+          !old.product_variants?.length ||
+          Number(old.quantity) !== (parseInt(product.quantity) || 1) ||
+          !same(old.sizes, product.sizes) ||
+          !same(old.colors, product.colors);
+        const unchanged =
+          !variantsChanged &&
+          old.name === (product.name || product.title || 'Untitled Product') &&
+          (old.description || '') === (product.description || '') &&
+          Number(old.price) === Number(product.price) &&
+          old.status === (data.status || updateData.status || existing.status) &&
+          same(old.image_urls, product.image_urls);
+        if (unchanged) continue;
         const baseSlug = generateSlug(product.name || product.title || 'product');
         let slug = baseSlug;
         let counter = 1;
@@ -251,8 +266,7 @@ async function updateDrop(id, data) {
         delete normalizedProduct.quality_prices;
         delete normalizedProduct.default_quality_level;
         await productRepo.update(product.id, { ...normalizedProduct, price: resolvedBasePrice });
-        await syncProductVariants(product.id, normalizedProduct.colors, normalizedProduct.sizes, product.quantity);
-      } else {
+        if (variantsChanged) await syncProductVariants(product.id, normalizedProduct.colors, normalizedProduct.sizes, product.quantity);      } else {
         const baseSlug = generateSlug(product.name || product.title || 'product');
         let slug = baseSlug;
         let counter = 1;
