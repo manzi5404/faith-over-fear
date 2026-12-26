@@ -271,8 +271,7 @@ const shopLogic = () => ({
                 } else if (this.backendOnline) {
                     await this.fetchProductById(productId);
                 }
-            } else if (pathname === '/shop.html' || pathname === '/archive.html' || pathname === '/lookbook.html') {
-                await this.fetchDropAndProducts();
+} else if (['/shop', '/archive', '/lookbook'].includes(pathname.replace(/\.html$/, ''))) {                await this.fetchDropAndProducts();
             }
         } catch (error) {
             console.error("Initialization failed:", error);
