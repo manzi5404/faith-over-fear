@@ -57,22 +57,27 @@ function safeParseJSON(value) {
 }
 
 async function getProductsByDropId(dropId) {
-  const result = await pool.query('SELECT * FROM products WHERE drop_id = $1', [dropId]);
-  const products = result.rows.map(row => ({
-    ...row,
-    sizes: safeParseJSON(row.sizes) || [],
-    colors: safeParseJSON(row.colors) || [],
-    image_urls: safeParseJSON(row.image_urls) || [],
-    is_active: row.status === 'active' ? 1 : 0
-  }));
+    try {
+        const result = await pool.query('SELECT * FROM products WHERE drop_id = $1', [dropId]);
+        const products = result.rows.map(row => ({
+            ...row,
+            sizes: safeParseJSON(row.sizes) || [],
+            colors: safeParseJSON(row.colors) || [],
+            image_urls: safeParseJSON(row.image_urls) || [],
+            is_active: row.status === 'active' ? 1 : 0
+        }));
 
-  const productIds = products.map(p => p.id);
-  const qualityPrices = await qualityPriceService.getQualityPricesForProducts(productIds);
+        const productIds = products.map(p => p.id);
+        const qualityPrices = await qualityPriceService.getQualityPricesForProducts(productIds);
 
-  return products.map(product => ({
-    ...product,
-    quality_prices: qualityPrices[product.id] || []
-  }));
+        return products.map(product => ({
+            ...product,
+            quality_prices: qualityPrices[product.id] || []
+        }));
+    } catch (error) {
+        console.error('❌ Database error in productModel.getProductsByDropId():', error.message);
+        return [];
+    }
 }
 
 async function getProductById(id) {
