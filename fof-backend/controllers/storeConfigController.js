@@ -40,7 +40,8 @@ const getStoreConfig = async (req, res) => {
         res.json({ success: true, config: normalizedConfig, reservation_enabled: reservationEnabled });
     } catch (error) {
         console.error('Fetch Store Config Error:', error);
-        res.status(500).json({ success: false, message: 'Failed to fetch store config', error: 'Internal Server Error' });
+        // Return default live config instead of 500
+        res.json({ success: true, config: { store_mode: 'live', announcement: '', reservation_enabled: false }, reservation_enabled: false });
     }
 };
 

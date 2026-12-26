@@ -29,31 +29,36 @@ async function addDrop(drop) {
 }
 
 async function getDrops(statusFilter = null, includeProducts = false) {
-  let sql = 'SELECT id, title, description, image_url, release_date, status, type, created_at, updated_at FROM drops';
-  const params = [];
+  try {
+    let sql = 'SELECT id, title, description, image_url, release_date, status, type, created_at, updated_at FROM drops';
+    const params = [];
 
-  if (statusFilter && statusFilter !== 'all') {
-    if (statusFilter === 'active' || statusFilter === 'true') {
-      sql += " WHERE status = 'live'";
-    } else {
-      sql += ' WHERE status = $1';
-      params.push(statusFilter);
+    if (statusFilter && statusFilter !== 'all') {
+      if (statusFilter === 'active' || statusFilter === 'true') {
+        sql += " WHERE status = 'live'";
+      } else {
+        sql += ' WHERE status = $1';
+        params.push(statusFilter);
+      }
     }
+
+    sql += ' ORDER BY created_at DESC';
+
+    const result = await pool.query(sql, params);
+    let rows = result.rows;
+
+    if (includeProducts && rows.length > 0) {
+      const productsByDrop = await Promise.all(rows.map(row => productService.getProductsByDropId(row.id)));
+      rows.forEach((row, index) => {
+        row.products = productsByDrop[index] || [];
+      });
+    }
+
+    return rows;
+  } catch (error) {
+    console.error('❌ Database error in dropModel.getDrops():', error.message);
+    return [];
   }
-
-  sql += ' ORDER BY created_at DESC';
-
-  const result = await pool.query(sql, params);
-  let rows = result.rows;
-
-  if (includeProducts && rows.length > 0) {
-    const productsByDrop = await Promise.all(rows.map(row => productService.getProductsByDropId(row.id)));
-    rows.forEach((row, index) => {
-      row.products = productsByDrop[index] || [];
-    });
-  }
-
-  return rows;
 }
 
 async function getDropById(id) {

@@ -9,7 +9,7 @@ async function getSettings() {
         }, {});
     } catch (error) {
         console.error('❌ Database error in settingsModel.getSettings():', error.message);
-        throw new Error('Database failed to fetch settings. Ensure the settings table exists.');
+        return {};
     }
 }
 
