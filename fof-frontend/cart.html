@@ -198,7 +198,8 @@
         <div class="archive-cart-summary" x-show="!cartLoading && cartItems.length > 0" x-cloak>
           <div class="archive-cart-total"><span>SUBTOTAL</span><strong x-text="cartTotalRaw.toLocaleString() + ' RWF'">0 RWF</strong></div>
           <p>Shipping calculated at checkout. Need delivery help? <a href="/contact.html" aria-label="Contact Faith Over Fear about delivery">Contact us</a>.</p>
-          <button class="archive-cart-checkout" @click="initPayment(null)" :disabled="configLoading || !isLiveMode()" :aria-label="configLoading ? 'Checking checkout availability' : (isLiveMode() ? 'Proceed to MoMo checkout' : 'Checkout temporarily unavailable')"><span x-text="configLoading ? 'CHECKING CHECKOUT…' : (isLiveMode() ? 'PROCEED TO MOMO CHECKOUT' : 'CHECKOUT TEMPORARILY UNAVAILABLE')">PROCEED TO MOMO CHECKOUT</span><span aria-hidden="true">↗</span></button>
+<button class="archive-cart-checkout" @click="initPayment(null)"
+:disabled="!isLiveMode()" :aria-label="isLiveMode() ? 'Proceed to MoMo checkout' : 'Checkout temporarily unavailable'"><span x-text="isLiveMode() ? 'PROCEED TO MOMO CHECKOUT' : 'CHECKOUT TEMPORARILY UNAVAILABLE'">PROCEED TO MOMO CHECKOUT</span><span aria-hidden="true">↗</span></button>
         </div>
       </section>
     </main>
