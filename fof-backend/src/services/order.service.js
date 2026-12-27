@@ -1,3 +1,4 @@
+const { getDiscount } = require('../utils/discount');
 const orderRepo = require('../repositories/order.repository');
 const variantRepo = require('../repositories/variant.repository');
 const productRepo = require('../repositories/product.repository');
