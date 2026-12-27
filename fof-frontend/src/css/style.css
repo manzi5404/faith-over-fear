@@ -1445,3 +1445,5 @@ body:not(.archive-home) .site-header .logo { top: 48px; }
   .archive-pdp-live-actions { grid-template-columns: auto minmax(0,1fr); }
   .archive-pdp-add { padding-inline: 8px; font-size: 9px; }
 }
+.fof-was { margin-right: 6px; opacity: .55; font-weight: 400; }
+.fof-off { margin-left: 6px; color: #c0392b; }
