@@ -110,6 +110,10 @@
             <span class="archive-pdp-select-label">SELECT SIZE</span>
           </div>
           <div class="archive-pdp-name"><h1 x-text="product.name"></h1><strong><s class="fof-was" x-show="Number(product.original_price) > Number(product.price)" x-text="(Number(product.original_price || 0) * quantity).toLocaleString() + ' FRW'"></s><span x-text="dynamicPrice.toLocaleString() + ' FRW'"></span></strong></div></div>
+        <div x-show="product.id && Date.now() < Date.parse('2027-01-09T00:00:00+02:00')">
+  <button type="button" x-show="!product.discountPercent" @click="revealDiscount()">🎁 REVEAL MY GIFT (up to 20% off)</button>
+  <p x-show="product.discountPercent" x-text="'You got ' + product.discountPercent + '% off today!'"></p>
+</div>
         <div class="archive-pdp-buybar" x-data="{ shop: Alpine.$data(document.body) }">
           <template x-if="shop.isLiveMode()">
             <div class="archive-pdp-live-actions">
