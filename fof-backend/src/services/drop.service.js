@@ -136,6 +136,7 @@ async function createDrop(data) {
         drop_id: drop.id,
         slug,
         name: product.name || product.title || 'Untitled Product',
+                original_price: Number(product.original_price) > 0 ? Number(product.original_price) : null,
         status: data.status || payload.status,
         sizes: Array.isArray(product.sizes) ? product.sizes : [],
         colors: Array.isArray(product.colors) ? product.colors : [],
@@ -232,6 +233,7 @@ async function updateDrop(id, data) {
           !variantsChanged &&
           old.name === (product.name || product.title || 'Untitled Product') &&
           (old.description || '') === (product.description || '') &&
+                    Number(old.original_price || 0) === Number(product.original_price || 0) &&
           Number(old.price) === Number(product.price) &&
           old.status === (data.status || updateData.status || existing.status) &&
           same(old.image_urls, product.image_urls);
@@ -248,6 +250,7 @@ async function updateDrop(id, data) {
 
         const normalizedProduct = {
           name: product.name || product.title || 'Untitled Product',
+                  original_price: Number(product.original_price) > 0 ? Number(product.original_price) : null,
           description: product.description || null,
           slug,
           status: data.status || updateData.status || existing.status,
@@ -282,6 +285,7 @@ async function updateDrop(id, data) {
           drop_id: id,
           slug,
           name: product.name || product.title || 'Untitled Product',
+                  original_price: Number(product.original_price) > 0 ? Number(product.original_price) : null,
           status: data.status || updateData.status || existing.status,
           sizes: Array.isArray(product.sizes) ? product.sizes : [],
           colors: Array.isArray(product.colors) ? product.colors : [],
