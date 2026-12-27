@@ -271,8 +271,7 @@ const shopLogic = () => ({
                 } else if (this.backendOnline) {
                     await this.fetchProductById(productId);
                 }
-            } else if (pathname === '/shop.html' || pathname === '/archive.html' || pathname === '/lookbook.html') {
-                await this.fetchDropAndProducts();
+} else if (['/shop', '/archive', '/lookbook'].includes(pathname.replace(/\.html$/, ''))) {                await this.fetchDropAndProducts();
             }
         } catch (error) {
             console.error("Initialization failed:", error);
@@ -587,10 +586,35 @@ const shopLogic = () => ({
         });
         this.cartLoading = false;
     },
+    async withDiscount(product) {
+        const res = await fetch(`${API_BASE_URL}/api/discounts/${product.id}`);
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error('Discount unavailable');
+        return { ...product, price: data.price, original_price: data.originalPrice, discountPercent: data.percent };
+    },
 
-    openMomoQuickPay(product, qty = 1, size = "M", color = null) {
+    async refreshCartDiscounts() {
+        for (const item of this.cartItems) {
+            try {
+                const fresh = await this.withDiscount(item);
+                item.price = item.basePrice = fresh.price;
+                item.original_price = fresh.original_price;
+                item.totalPrice = fresh.price * item.quantity;
+            } catch (error) {
+                console.warn(error);
+            }
+        }
+        localStorage.setItem('fof_cart', JSON.stringify(this.cartItems));
+    },
+   async openMomoQuickPay(product, qty = 1, size = "M", color = null) {
         if (this.storeSettings.purchasingDisabled) {
             window.dispatchEvent(new CustomEvent("notify", { detail: { message: "Purchasing is currently disabled.", type: "error" } }));
+            return;
+        }
+                try {
+            if (product) product = await this.withDiscount(product);
+        } catch (error) {
+            window.dispatchEvent(new CustomEvent('notify', { detail: { message: 'Could not load your discount. Please try again.', type: 'error' } }));
             return;
         }
         this.activeProduct = product;
@@ -809,8 +833,14 @@ const shopLogic = () => ({
         }
     },
 
-    addToCart(product, qty = 1, size = "M", color = null) {
+   async addToCart(product, qty = 1, size = "M", color = null) {
         if (this.storeSettings.purchasingDisabled) return;
+                try {
+            if (product) product = await this.withDiscount(product);
+        } catch (error) {
+            window.dispatchEvent(new CustomEvent('notify', { detail: { message: 'Could not load your discount. Please try again.', type: 'error' } }));
+            return;
+        }
 
         const variant = this.variantBySizeColor(product, size, color);
         const effectivePrice = Number(product.price || product.base_price || 0);

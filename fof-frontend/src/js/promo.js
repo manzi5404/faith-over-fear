@@ -1,7 +1,7 @@
 import '../css/promo.css';
 
-const expiresAt = Date.parse('2027-01-08T00:00:00+02:00');
-const message = '20% discount in this festive';
+const expiresAt = Date.parse('2027-01-09T00:00:00+02:00');
+const message = 'Festive surprise: up to 20% off. Pick a piece to reveal yours 🎁';
 
 function mountPromo() {
     if (!document.body || Date.now() >= expiresAt || document.querySelector('.fof-discount-ticker')) return;

@@ -65,6 +65,7 @@ const uploadRoutes = require('./routes/upload.routes');
 // Public routes
 app.use('/api/auth', authRoutes);
 app.use('/api/drops', dropRoutes);
+app.use('/api/discounts', require('./routes/discount.routes'));
 app.use('/api/products', productRoutes);
 app.use('/api/collections', collectionRoutes);
 app.use('/api/waitlist', waitlistRoutes);

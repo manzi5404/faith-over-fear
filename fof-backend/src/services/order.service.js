@@ -1,3 +1,4 @@
+const { getDiscount } = require('../utils/discount');
 const orderRepo = require('../repositories/order.repository');
 const variantRepo = require('../repositories/variant.repository');
 const productRepo = require('../repositories/product.repository');
@@ -57,7 +58,7 @@ async function createFromCart(userId, customerData, sessionId = null) {
 
     seenDropIds.add(p.drop_id);
 
-    const unitPrice = Number(p.price) || 0;
+    const unitPrice = getDiscount(p).price;
     enrichedItems.push({
       variantId: v.id,
       productId: p.id,
@@ -174,7 +175,7 @@ async function createDirect(userId, customerData, items, sessionId = null) {
       throw new AppError(`Not enough stock for ${variant.color}/${variant.size}. Available: ${variant.stock}, requested: ${qty}.`, 400);
     }
 
-    const unitPrice = Number(product.price) || 0;
+        const unitPrice = getDiscount(product).price;
     const productImages = Array.isArray(product.images) ? product.images : (Array.isArray(product.image_urls) ? product.image_urls : null);
     enrichedItems.push({
       variantId: variant.id,

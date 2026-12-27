@@ -134,8 +134,7 @@
             <template x-for="product in selectedDropProducts" :key="product.id">
               <a class="archive-product-card" :href="'/product.html?id=' + product.id" @mouseenter="preloadProduct(product.id)">
                 <span class="archive-product-image"><img :src="product.images[0] || '/placeholder.jpg'" :alt="product.name" loading="lazy"></span>
-                <span class="archive-product-meta"><span x-text="product.name"></span><span x-text="product.price.toLocaleString() + ' FRW'"></span></span>
-                <span class="archive-product-category" x-text="product.category || selectedDrop.title"></span>
+<span class="archive-product-meta"><span x-text="product.name"></span><span><s class="fof-was" x-show="Number(product.original_price) > Number(product.price)" x-text="Number(product.original_price || 0).toLocaleString() + ' FRW'"></s><span x-text="Number(product.price || 0).toLocaleString() + ' FRW'"></span></span></span>                <span class="archive-product-category" x-text="product.category || selectedDrop.title"></span>
               </a>
             </template>
             <p x-show="selectedDropProducts.length === 0" class="archive-empty">No products in this drop yet.</p>

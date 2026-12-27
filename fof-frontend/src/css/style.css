@@ -1460,3 +1460,5 @@ body:not(.archive-home) .site-header .logo { top: 48px; }
   .archive-cart-left p { grid-column: 1; grid-row: 4; }
   .archive-cart-left .archive-continue { grid-column: 1; grid-row: 5; }
 }
+.fof-was { margin-right: 6px; opacity: .55; font-weight: 400; }
+.fof-off { margin-left: 6px; color: #c0392b; }

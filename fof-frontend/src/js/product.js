@@ -112,7 +112,13 @@ const productLogic = () => ({
         if (Math.abs(distance) < 40) return;
         distance < 0 ? this.nextImage() : this.previousImage();
     },
-
+    async revealDiscount() {
+        try {
+            this.product = await this.shop.withDiscount(this.product);
+        } catch (error) {
+            window.dispatchEvent(new CustomEvent('notify', { detail: { message: 'Could not load your discount.', type: 'error' } }));
+        }
+    },
     get unitPrice() {
         return Number(this.product?.price || this.product?.base_price || 0);
     },
@@ -122,18 +128,18 @@ const productLogic = () => ({
         return this.unitPrice * this.quantity;
     },
 
-    addToCart() {
+   async addToCart() {
         if (!this.product) return;
         const shop = Alpine.$data(document.body);
         if (shop && typeof shop.addToCart === 'function') {
-            shop.addToCart(this.product, this.quantity, this.selectedSize, this.selectedColor);
+           await shop.addToCart(this.product, this.quantity, this.selectedSize, this.selectedColor);
         } else {
             console.error("shopLogic.addToCart not found");
         }
     },
 
-    buyNow() {
-        this.addToCart();
+    async buyNow() {
+       await this.addToCart();
         window.location.href = "/cart.html";
     },
 
