@@ -144,7 +144,7 @@
                   <img :src="resolveImage(product)" :alt="product.name" loading="lazy">
                   <span class="archive-view">VIEW ↗</span>
                 </a>
-                <div class="archive-product-info"><h2><a class="archive-product-detail" :href="'/product.html?id=' + product.id" x-text="product.name">Faith Over Fear Tee</a></h2><span class="archive-price" x-text="Number(product.price || 0).toLocaleString() + ' RWF'">18,000 RWF</span></div>
+                <div class="archive-product-info"><h2><a class="archive-product-detail" :href="'/product.html?id=' + product.id" x-text="product.name">Faith Over Fear Tee</a></h2><span class="archive-price"><s class="fof-was" x-show="Number(product.original_price) > Number(product.price)" x-text="Number(product.original_price || 0).toLocaleString() + ' RWF'"></s><span x-text="Number(product.price || 0).toLocaleString() + ' RWF'"></span><b class="fof-off" x-show="Number(product.original_price) > Number(product.price)" x-text="'-' + Math.round((1 - product.price / product.original_price) * 100) + '%'"></b></span></div>
                 <div class="archive-item-actions">
                   <button class="archive-add" x-show="!isClosedMode() && !isReservationMode()" @click="addToCart(product, 1, product.sizes?.[0] || 'M', product.colors?.[0] || null)">ADD TO CART <span>+</span></button>
                   <button class="archive-pay" x-show="isLiveMode()" @click="activeProduct = product; openMomoQuickPay(product, 1, product.uiSize || product.sizes?.[0] || 'M', product.colors?.[0] || null, null)">PAY WITH MOMO <span>?</span></button>
