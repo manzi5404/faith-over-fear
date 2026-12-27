@@ -109,7 +109,7 @@
             <div class="archive-pdp-sizes"><template x-for="size in product.sizes" :key="size"><button @click="selectedSize = size" :class="{ 'is-selected': selectedSize === size }" x-text="size"></button></template></div>
             <span class="archive-pdp-select-label">SELECT SIZE</span>
           </div>
-          <div class="archive-pdp-name"><h1 x-text="product.name"></h1><strong x-text="dynamicPrice.toLocaleString() + ' FRW'"></strong></div></div>
+          <div class="archive-pdp-name"><h1 x-text="product.name"></h1><strong><s class="fof-was" x-show="Number(product.original_price) > Number(product.price)" x-text="(Number(product.original_price || 0) * quantity).toLocaleString() + ' FRW'"></s><span x-text="dynamicPrice.toLocaleString() + ' FRW'"></span></strong></div></div>
         <div class="archive-pdp-buybar" x-data="{ shop: Alpine.$data(document.body) }">
           <template x-if="shop.isLiveMode()">
             <div class="archive-pdp-live-actions">
