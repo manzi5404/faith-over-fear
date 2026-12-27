@@ -174,6 +174,15 @@
                 />
                 <p class="text-[10px] text-slate-500">Used when no price category is selected.</p>
               </div>
+                            <div class="space-y-2">
+                <label class="text-xs font-medium text-slate-400">Original price (crossed out, FRW)</label>
+                <input
+                  type="number"
+                  v-model="product.original_price"
+                  class="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm"
+                  placeholder="Leave empty if no discount"
+                />
+              </div>
 
               <div class="space-y-2 md:col-span-2">
                 <label class="text-xs font-medium text-slate-400">Sizes Available</label>
@@ -323,6 +332,7 @@ const emptyProduct = () => ({
   name: '',
   description: '',
   price: '',
+  original_price: '',
   sizes: [],
   colors: [],
   colorsInput: '',
